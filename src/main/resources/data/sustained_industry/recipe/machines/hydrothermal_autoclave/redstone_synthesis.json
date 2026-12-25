@@ -1,0 +1,38 @@
+{
+  "type": "sustained_industry:hydrothermal_autoclave",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "minecraft:quartz"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "tag": "c:ingots/copper"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:iron_nugget"
+      },
+      "count": 1
+    }
+  ],
+  "fluid_inputs": [
+    {
+      "fluid": "minecraft:water",
+      "amount": 500
+    }
+  ],
+  "item_outputs": [
+    {
+      "fallback": "minecraft:redstone",
+      "count": 4,
+      "chance": 1.0
+    }
+  ],
+  "duration_ticks": 80,
+  "energy_per_tick": 450
+}

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "fill_level=0": {
+      "model": "sustained_industry:block/industrial_sight_glass_0"
+    },
+    "fill_level=1": {
+      "model": "sustained_industry:block/industrial_sight_glass_1"
+    },
+    "fill_level=2": {
+      "model": "sustained_industry:block/industrial_sight_glass_2"
+    },
+    "fill_level=3": {
+      "model": "sustained_industry:block/industrial_sight_glass_3"
+    },
+    "fill_level=4": {
+      "model": "sustained_industry:block/industrial_sight_glass_4"
+    }
+  }
+}

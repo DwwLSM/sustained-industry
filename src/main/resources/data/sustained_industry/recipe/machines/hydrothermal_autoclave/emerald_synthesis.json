@@ -1,0 +1,38 @@
+{
+  "type": "sustained_industry:hydrothermal_autoclave",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "minecraft:quartz"
+      },
+      "count": 4
+    },
+    {
+      "ingredient": {
+        "tag": "c:ingots/copper"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:clay_ball"
+      },
+      "count": 2
+    }
+  ],
+  "fluid_inputs": [
+    {
+      "fluid": "minecraft:water",
+      "amount": 1000
+    }
+  ],
+  "item_outputs": [
+    {
+      "fallback": "minecraft:emerald",
+      "count": 1,
+      "chance": 1.0
+    }
+  ],
+  "duration_ticks": 200,
+  "energy_per_tick": 1200
+}

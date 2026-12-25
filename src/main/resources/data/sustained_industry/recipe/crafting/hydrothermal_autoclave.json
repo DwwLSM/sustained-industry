@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GSG",
+    "SFS",
+    "SQS"
+  ],
+  "key": {
+    "S": {
+      "item": "sustained_industry:riveted_steel_casing"
+    },
+    "G": {
+      "item": "sustained_industry:industrial_sight_glass"
+    },
+    "F": {
+      "item": "minecraft:blast_furnace"
+    },
+    "Q": {
+      "item": "minecraft:quartz_block"
+    }
+  },
+  "result": {
+    "id": "sustained_industry:hydrothermal_autoclave",
+    "count": 1
+  }
+}

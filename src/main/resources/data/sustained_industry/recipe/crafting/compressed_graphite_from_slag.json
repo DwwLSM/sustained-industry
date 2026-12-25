@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SS",
+    "SS"
+  ],
+  "key": {
+    "S": {
+      "item": "sustained_industry:carbon_slag"
+    }
+  },
+  "result": {
+    "id": "sustained_industry:compressed_graphite_block",
+    "count": 1
+  }
+}

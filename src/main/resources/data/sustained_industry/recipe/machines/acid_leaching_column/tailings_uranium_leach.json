@@ -1,0 +1,51 @@
+{
+  "type": "sustained_industry:acid_leaching_column",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "tag": "sustained_industry:leachable_tailings"
+      },
+      "count": 16
+    }
+  ],
+  "fluid_inputs": [
+    {
+      "tag": "c:sulfuric_acid",
+      "fallback_fluid": "sustained_industry:weak_acid_filtrate",
+      "amount": 500
+    }
+  ],
+  "item_outputs": [
+    {
+      "tag": "c:raw_materials/uranium",
+      "fallback": "minecraft:glowstone_dust",
+      "count": 1,
+      "chance": 0.12
+    },
+    {
+      "tag": "c:dusts/lead",
+      "fallback": "minecraft:iron_nugget",
+      "count": 1,
+      "chance": 0.1
+    },
+    {
+      "tag": "c:dusts/osmium",
+      "fallback": "minecraft:iron_nugget",
+      "count": 1,
+      "chance": 0.1
+    },
+    {
+      "fallback": "sustained_industry:spent_gypsum_sand",
+      "count": 12,
+      "chance": 1.0
+    }
+  ],
+  "fluid_outputs": [
+    {
+      "fluid": "sustained_industry:weak_acid_filtrate",
+      "amount": 325
+    }
+  ],
+  "duration_ticks": 120,
+  "energy_per_tick": 600
+}

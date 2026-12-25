@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "sustained_industry:block/heap_vault_top",
+    "side": "sustained_industry:block/heap_vault_side_min_0"
+  }
+}

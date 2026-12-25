@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "FOF",
+    "SAS",
+    "SOS"
+  ],
+  "key": {
+    "S": {
+      "item": "sustained_industry:riveted_steel_casing"
+    },
+    "F": {
+      "item": "sustained_industry:industrial_steel_frame"
+    },
+    "O": {
+      "item": "minecraft:obsidian"
+    },
+    "A": {
+      "item": "minecraft:anvil"
+    }
+  },
+  "result": {
+    "id": "sustained_industry:hpht_press",
+    "count": 1
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CSC",
+    "SBS",
+    "SHS"
+  ],
+  "key": {
+    "S": {
+      "item": "sustained_industry:riveted_steel_casing"
+    },
+    "C": {
+      "tag": "c:ingots/copper"
+    },
+    "B": {
+      "item": "minecraft:barrel"
+    },
+    "H": {
+      "item": "minecraft:hopper"
+    }
+  },
+  "result": {
+    "id": "sustained_industry:stack_vault",
+    "count": 2
+  }
+}

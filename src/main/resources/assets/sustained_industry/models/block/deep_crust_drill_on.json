@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "top": "sustained_industry:block/machine_top",
+    "front": "sustained_industry:block/deep_crust_drill_front_on",
+    "side": "sustained_industry:block/machine_side"
+  }
+}

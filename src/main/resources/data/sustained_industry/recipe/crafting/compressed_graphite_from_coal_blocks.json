@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BB",
+    "BB"
+  ],
+  "key": {
+    "B": {
+      "item": "minecraft:coal_block"
+    }
+  },
+  "result": {
+    "id": "sustained_industry:compressed_graphite_block",
+    "count": 2
+  }
+}

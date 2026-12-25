@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "fill_level=0": {
+      "model": "sustained_industry:block/stack_vault_0"
+    },
+    "fill_level=1": {
+      "model": "sustained_industry:block/stack_vault_1"
+    },
+    "fill_level=2": {
+      "model": "sustained_industry:block/stack_vault_2"
+    },
+    "fill_level=3": {
+      "model": "sustained_industry:block/stack_vault_3"
+    },
+    "fill_level=4": {
+      "model": "sustained_industry:block/stack_vault_4"
+    }
+  }
+}

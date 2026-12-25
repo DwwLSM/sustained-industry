@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GSG",
+    "SBS",
+    "SCS"
+  ],
+  "key": {
+    "S": {
+      "item": "sustained_industry:riveted_steel_casing"
+    },
+    "G": {
+      "item": "sustained_industry:industrial_sight_glass"
+    },
+    "B": {
+      "item": "minecraft:brewing_stand"
+    },
+    "C": {
+      "item": "minecraft:cauldron"
+    }
+  },
+  "result": {
+    "id": "sustained_industry:acid_leaching_column",
+    "count": 1
+  }
+}

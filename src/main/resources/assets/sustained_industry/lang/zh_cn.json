@@ -1,0 +1,132 @@
+{
+  "itemGroup.sustained_industry": "可持续发展",
+
+  "block.sustained_industry.stack_vault": "栈式保险库",
+  "block.sustained_industry.heap_vault": "堆式保险库",
+  "block.sustained_industry.bulk_chute": "64 原子溜槽",
+  "block.sustained_industry.pallet_packer": "托盘打包/解包机",
+  "block.sustained_industry.universal_bus_hatch": "通用总线接口",
+  "block.sustained_industry.deep_crust_drill": "深层热液钻井塔",
+  "block.sustained_industry.froth_flotation_cell": "工业泡沫浮选槽",
+  "block.sustained_industry.acid_leaching_column": "逆流酸浸塔",
+  "block.sustained_industry.hpht_press": "HPHT 高温高压压机",
+  "block.sustained_industry.hydrothermal_autoclave": "水热风化釜",
+  "block.sustained_industry.riveted_steel_casing": "铆接钢外壳",
+  "block.sustained_industry.industrial_steel_frame": "工业钢构脚手架",
+  "block.sustained_industry.industrial_sight_glass": "工业物位视窗",
+
+  "item.sustained_industry.bulk_pallet": "散装料包托盘",
+  "item.sustained_industry.silicate_tailings": "硅酸盐尾矿砂",
+  "item.sustained_industry.spent_gypsum_sand": "脱酸石膏废砂",
+  "item.sustained_industry.compressed_graphite_block": "高纯压缩石墨块",
+  "item.sustained_industry.carbon_slag": "未结晶碳渣",
+  "item.sustained_industry.industrial_wrench": "工业调校扳手",
+  "item.sustained_industry.drilling_mud_bucket": "高压钻井泥浆桶",
+  "item.sustained_industry.polymetallic_slurry_bucket": "多金属热液矿浆桶",
+  "item.sustained_industry.weak_acid_filtrate_bucket": "稀酸滤液桶",
+
+  "fluid_type.sustained_industry.drilling_mud": "高压钻井泥浆",
+  "fluid_type.sustained_industry.polymetallic_slurry": "多金属热液矿浆",
+  "fluid_type.sustained_industry.weak_acid_filtrate": "稀酸滤液",
+
+  "tooltip.sustained_industry.hold_shift": "按住 [Shift] 查看工业规格与操作指南",
+  "tooltip.sustained_industry.pallet.empty": "空托盘 —— 放入托盘打包机装填散料",
+  "tooltip.sustained_industry.pallet.contents": "内装物资：%s × %s",
+  "tooltip.sustained_industry.pallet.no_nesting": "防套娃保护：禁止封装容器或托盘。",
+
+  "tooltip.sustained_industry.stack_vault.summary": "O(1) 游程压缩 LIFO 栈式大宗缓冲库（自动合并至 3×3×16）。",
+  "tooltip.sustained_industry.stack_vault.detail": "尺寸：1×1×1 起可用，自动合并为最大 3×3×16 长方体（每格 8,192 容量）。仅栈顶压入/弹出，零槽位遍历；右键查看存量与栈顶物资，专治钻井塔与粉碎轮爆量吞吐。",
+
+  "tooltip.sustained_industry.heap_vault.summary": "O(1) 哈希索引 + 惰性优先堆保险库（支持 OFF / MAX / MIN 三档模式）。",
+  "tooltip.sustained_industry.heap_vault.detail": "尺寸：1×1×1 至 3×3×16（每格 8,192 容量，最多 1,024 种物资）。工业调校扳手右键切换：OFF（常规直取）/ MAX（优先排泄最多项防堵）/ MIN（优先补给最紧缺项）。",
+
+  "tooltip.sustained_industry.bulk_chute.summary": "64 / 512 原子批量传输溜槽，支持版本号比对 O(1) 休眠。",
+  "tooltip.sustained_industry.bulk_chute.detail": "支持六向放置（从背面拉取、向正面推送）。扳手右键切换 64 / 512 批量档位；手持物品右键设定鬼影过滤（潜行空手右键清除）。",
+
+  "tooltip.sustained_industry.pallet_packer.summary": "无损打包/解包机，将 64 或 512 个散料压制成单个散装料包托盘。",
+  "tooltip.sustained_industry.pallet_packer.detail": "能耗：20 FE/t（无电时也可通过红石脉冲或右键手动触发）。扳手右键切换打包/解包模式；潜行+扳手右键切换 64 / 512 打包规格。",
+
+  "tooltip.sustained_industry.universal_bus_hatch.summary": "多方块通用 I/O 接口，单格集成大宗物品、流体、能量与 Mekanism 化学品通道。",
+  "tooltip.sustained_industry.universal_bus_hatch.detail": "嵌装于任意重工业多方块外壁；默认每 20 ticks（1 秒）批量结算一次，原生暴露 IBulkItemHandler 供 64 溜槽走零拷贝快路径。",
+
+  "tooltip.sustained_industry.deep_crust_drill.summary": "3×3×7 深层热液钻井塔，持续抽取多金属热液矿浆与圆石。",
+  "tooltip.sustained_industry.deep_crust_drill.detail": "结构：3×3×7（推荐部署在 Y ≤ 16 或下界；默认放宽深度惩罚）。输入：2000 mB 钻井泥浆，400 FE/t（兼容 Create 应力）。产出：1000 mB 热液矿浆 + 圆石（下界极低概率伴生远古残骸）。",
+
+  "tooltip.sustained_industry.froth_flotation_cell.summary": "3×3×3 工业泡沫浮选槽，从热液矿浆中分离铜、锌、锡、铅、锇、铁、金粗矿。",
+  "tooltip.sustained_industry.froth_flotation_cell.detail": "结构：3×3×3。输入：1000 mB 热液矿浆 + 500 mB 水 + 木炭/木炭粉，250 FE/t。产出：按通用标签自动对接原版/Create/Mekanism 粗矿 + 硅酸盐尾矿砂。",
+
+  "tooltip.sustained_industry.acid_leaching_column.summary": "3×3×6 逆流酸浸塔，从海量尾矿砂与凝灰岩中浸出粗铀与微量铅锇。",
+  "tooltip.sustained_industry.acid_leaching_column.detail": "结构：3×3×6。输入：16 硅酸盐尾矿砂/凝灰岩 + 500 mB 硫酸（支持 Mekanism 硫酸或稀酸滤液），600 FE/t。产出：粗铀、铅/锇粉、脱酸石膏废砂与 325 mB 稀酸滤液（65% 循环回收）。",
+
+  "tooltip.sustained_industry.hpht_press.summary": "3×3×4 高温高压压机，将高纯压缩石墨块结晶为工业钻石。",
+  "tooltip.sustained_industry.hpht_press.detail": "结构：3×3×4。输入：4 高纯压缩石墨块，2000 FE/t 持续 400 ticks。产出：1 钻石 + 15% 未结晶碳渣（可回炉复压或作燃料）。",
+
+  "tooltip.sustained_industry.hydrothermal_autoclave.summary": "3×3×3 水热风化釜，合成黏土、红石粉、荧石粉、青金石与绿宝石。",
+  "tooltip.sustained_industry.hydrothermal_autoclave.detail": "结构：3×3×3。消耗岩粉/石膏废砂、下界石英、微量金属粒与水（300–450 FE/t），完成非金属矿物的工业可持续闭环。",
+
+  "tooltip.sustained_industry.riveted_steel_casing.summary": "全部重工业多方块的基础承压外壁结构件。",
+  "tooltip.sustained_industry.riveted_steel_casing.detail": "用于搭建钻井塔、浮选槽、酸浸塔、HPHT 压机与水热釜的主体外壳；外壁任意合规位置可替换为通用总线接口。",
+
+  "tooltip.sustained_industry.industrial_steel_frame.summary": "工业透空钢构脚手架，用于钻井塔井架与 HPHT 炉房上部框架。",
+  "tooltip.sustained_industry.industrial_steel_frame.detail": "构成深层热液钻井塔上部塔架（3×3×7）与 HPHT 高温高压压机上部承力架（3×3×4）。",
+
+  "tooltip.sustained_industry.industrial_sight_glass.summary": "耐压工业物位视窗，按 0–4 五档直观显示多方块内部进度与液位。",
+  "tooltip.sustained_industry.industrial_sight_glass.detail": "嵌于浮选槽、逆流酸浸塔与水热风化釜中层立面；仅跨越视觉档位时更新方块状态，零同步垃圾。",
+
+  "tooltip.sustained_industry.bulk_pallet.summary": "钢带捆扎的单格散装料包托盘，可封装 64 或 512 个同类散料。",
+  "tooltip.sustained_industry.bulk_pallet.detail": "在 Create 传送带、机械臂与列车货车上将掉落物实体与槽位交互减少 64–512 倍；通过托盘打包/解包机无损封装与还原。",
+
+  "tooltip.sustained_industry.silicate_tailings.summary": "泡沫浮选槽副产的硅酸盐尾矿砂（亦可用凝灰岩/圆石制备）。",
+  "tooltip.sustained_industry.silicate_tailings.detail": "每 16 个硅酸盐尾矿砂送入逆流酸浸塔即可浸出粗铀与微量铅/锇粉。",
+
+  "tooltip.sustained_industry.spent_gypsum_sand.summary": "逆流酸浸塔排出的脱酸石膏废砂，零废料闭环建材原料。",
+  "tooltip.sustained_industry.spent_gypsum_sand.detail": "可投入水热风化釜转化为黏土块，或直接合成为白色混凝土粉末，绝不堵死产线。",
+
+  "tooltip.sustained_industry.compressed_graphite_block.summary": "由煤炭或木炭高压压制而成的高纯压缩石墨块。",
+  "tooltip.sustained_industry.compressed_graphite_block.detail": "向 HPHT 高温高压压机投入 4 块即可在高温高压下结晶生成 1 颗钻石。",
+
+  "tooltip.sustained_industry.carbon_slag.summary": "HPHT 压机 15% 概率伴生的未结晶碳渣。",
+  "tooltip.sustained_industry.carbon_slag.detail": "4 个未结晶碳渣可重新压制成高纯压缩石墨块，也可作为高热值燃料使用（燃烧 1600 ticks）。",
+
+  "tooltip.sustained_industry.industrial_wrench.summary": "工业调校扳手：检测多方块缺料并切换各类仓储与物流模式。",
+  "tooltip.sustained_industry.industrial_wrench.detail": "右键多方块控制器：精准播报缺失方块坐标与名称；右键堆式保险库：切换 OFF/MAX/MIN；右键 64 溜槽：切换 64/512 批量；右键打包机：切换打包/解包。",
+
+  "tooltip.sustained_industry.drilling_mud_bucket.summary": "装满高压钻井泥浆的工业铁桶。",
+  "tooltip.sustained_industry.drilling_mud_bucket.detail": "由水与黏土配制，泵入深层热液钻井塔以抽取多金属热液矿浆。",
+
+  "tooltip.sustained_industry.polymetallic_slurry_bucket.summary": "装满多金属热液矿浆的工业铁桶。",
+  "tooltip.sustained_industry.polymetallic_slurry_bucket.detail": "深层热液钻井塔的主产物，输入工业泡沫浮选槽可分离多种金属粗矿。",
+
+  "tooltip.sustained_industry.weak_acid_filtrate_bucket.summary": "装满稀酸滤液的工业铁桶。",
+  "tooltip.sustained_industry.weak_acid_filtrate_bucket.detail": "逆流酸浸塔 65% 回收循环液，可直接回注酸浸塔或在水热风化釜中补硫浓缩。",
+
+  "mode.sustained_industry.heap.off": "OFF（常规直取）",
+  "mode.sustained_industry.heap.max": "MAX（优先排泄最多项）",
+  "mode.sustained_industry.heap.min": "MIN（优先补给最紧缺项）",
+
+  "message.sustained_industry.multiblock.formed": "[可持续发展] %s 已成型！能量：%s/%s FE | 进度：%s%% | 总线口：%s",
+  "message.sustained_industry.multiblock.missing": "[可持续发展] 结构未成型：在 (%s, %s, %s) 缺少 [%s]",
+  "message.sustained_industry.multiblock.depth_hint": "[可持续发展] 提示：深层热液钻井塔部署在 Y ≤ 16 或下界可获得最佳地热矿压。",
+  "message.sustained_industry.vault.stack_status": "[栈式保险库] %s/%s（%s%%）| 游程段：%s | 体积：%s 格 | 栈顶：%s",
+  "message.sustained_industry.vault.heap_status": "[堆式保险库] %s/%s（%s%%）| 种类：%s | 模式：%s | 优先项：%s",
+  "message.sustained_industry.vault.heap_mode_changed": "[堆式保险库] 输出模式已切换为：%s",
+  "message.sustained_industry.vault.empty": "空",
+  "message.sustained_industry.chute.batch_changed": "[64 原子溜槽] 原子批量档位已切换为：%s",
+  "message.sustained_industry.chute.filter_set": "[64 原子溜槽] 鬼影过滤已锁定为：%s",
+  "message.sustained_industry.chute.filter_cleared": "[64 原子溜槽] 已清除鬼影过滤（允许任意物品）",
+  "message.sustained_industry.packer.mode_changed": "[托盘打包机] 模式已切换为：%s（单包规格：%s）",
+  "message.sustained_industry.packer.mode_pack": "打包",
+  "message.sustained_industry.packer.mode_unpack": "解包",
+  "message.sustained_industry.packer.status": "[托盘打包机] 模式：%s | 规格：%s | 缓存：%s | 能量：%s/%s FE",
+  "message.sustained_industry.bus.status": "[通用总线接口] 已连接：%s | 能量：%s FE | 流体：%s mB | 大宗缓存：%s",
+  "message.sustained_industry.bus.unlinked": "[通用总线接口] 尚未接入已成型的多方块机器。",
+
+  "jei.sustained_industry.deep_crust_drill": "深层热液钻井塔",
+  "jei.sustained_industry.froth_flotation_cell": "工业泡沫浮选槽",
+  "jei.sustained_industry.acid_leaching_column": "逆流酸浸塔",
+  "jei.sustained_industry.hpht_press": "HPHT 高温高压压机",
+  "jei.sustained_industry.hydrothermal_autoclave": "水热风化釜",
+  "jei.sustained_industry.energy_per_tick": "%s FE/t",
+  "jei.sustained_industry.duration_ticks": "%s ticks（%s 秒）",
+  "jei.sustained_industry.nether_bonus": "下界伴生：%s%%"
+}

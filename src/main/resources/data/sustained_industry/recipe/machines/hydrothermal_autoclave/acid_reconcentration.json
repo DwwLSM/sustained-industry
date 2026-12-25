@@ -1,0 +1,25 @@
+{
+  "type": "sustained_industry:hydrothermal_autoclave",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "tag": "sustained_industry:sulfur_reagents"
+      },
+      "count": 1
+    }
+  ],
+  "fluid_inputs": [
+    {
+      "fluid": "minecraft:water",
+      "amount": 1000
+    }
+  ],
+  "fluid_outputs": [
+    {
+      "fluid": "sustained_industry:weak_acid_filtrate",
+      "amount": 1000
+    }
+  ],
+  "duration_ticks": 80,
+  "energy_per_tick": 300
+}

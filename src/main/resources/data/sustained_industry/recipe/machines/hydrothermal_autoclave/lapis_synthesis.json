@@ -1,0 +1,38 @@
+{
+  "type": "sustained_industry:hydrothermal_autoclave",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "minecraft:clay_ball"
+      },
+      "count": 2
+    },
+    {
+      "ingredient": {
+        "tag": "sustained_industry:sulfur_reagents"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:quartz"
+      },
+      "count": 1
+    }
+  ],
+  "fluid_inputs": [
+    {
+      "fluid": "minecraft:water",
+      "amount": 500
+    }
+  ],
+  "item_outputs": [
+    {
+      "fallback": "minecraft:lapis_lazuli",
+      "count": 4,
+      "chance": 1.0
+    }
+  ],
+  "duration_ticks": 100,
+  "energy_per_tick": 450
+}

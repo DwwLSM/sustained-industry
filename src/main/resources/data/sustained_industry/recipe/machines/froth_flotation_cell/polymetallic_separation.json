@@ -1,0 +1,72 @@
+{
+  "type": "sustained_industry:froth_flotation_cell",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "tag": "sustained_industry:flotation_reagents"
+      },
+      "count": 1
+    }
+  ],
+  "fluid_inputs": [
+    {
+      "fluid": "sustained_industry:polymetallic_slurry",
+      "amount": 1000
+    },
+    {
+      "fluid": "minecraft:water",
+      "amount": 500
+    }
+  ],
+  "item_outputs": [
+    {
+      "tag": "c:raw_materials/copper",
+      "fallback": "minecraft:raw_copper",
+      "count": 1,
+      "chance": 0.85
+    },
+    {
+      "tag": "c:raw_materials/zinc",
+      "fallback": "minecraft:raw_iron",
+      "count": 1,
+      "chance": 0.7
+    },
+    {
+      "tag": "c:raw_materials/tin",
+      "fallback": "minecraft:raw_copper",
+      "count": 1,
+      "chance": 0.6
+    },
+    {
+      "tag": "c:raw_materials/lead",
+      "fallback": "minecraft:raw_iron",
+      "count": 1,
+      "chance": 0.55
+    },
+    {
+      "tag": "c:raw_materials/osmium",
+      "fallback": "minecraft:raw_iron",
+      "count": 1,
+      "chance": 0.45
+    },
+    {
+      "tag": "c:raw_materials/iron",
+      "fallback": "minecraft:raw_iron",
+      "count": 1,
+      "chance": 0.4
+    },
+    {
+      "tag": "c:raw_materials/gold",
+      "fallback": "minecraft:raw_gold",
+      "count": 1,
+      "chance": 0.15
+    },
+    {
+      "fallback": "sustained_industry:silicate_tailings",
+      "count": 2,
+      "chance": 1.0
+    }
+  ],
+  "duration_ticks": 80,
+  "energy_per_tick": 250
+}

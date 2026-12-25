@@ -1,0 +1,18 @@
+{
+  "replace": false,
+  "values": [
+    "sustained_industry:stack_vault",
+    "sustained_industry:heap_vault",
+    "sustained_industry:bulk_chute",
+    "sustained_industry:pallet_packer",
+    "sustained_industry:universal_bus_hatch",
+    "sustained_industry:deep_crust_drill",
+    "sustained_industry:froth_flotation_cell",
+    "sustained_industry:acid_leaching_column",
+    "sustained_industry:hpht_press",
+    "sustained_industry:hydrothermal_autoclave",
+    "sustained_industry:riveted_steel_casing",
+    "sustained_industry:industrial_steel_frame",
+    "sustained_industry:industrial_sight_glass"
+  ]
+}

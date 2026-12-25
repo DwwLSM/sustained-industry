@@ -1,0 +1,132 @@
+{
+  "itemGroup.sustained_industry": "Sustained Industry",
+
+  "block.sustained_industry.stack_vault": "Stack Vault",
+  "block.sustained_industry.heap_vault": "Heap Vault",
+  "block.sustained_industry.bulk_chute": "64-Chute",
+  "block.sustained_industry.pallet_packer": "Pallet Packer / Unpacker",
+  "block.sustained_industry.universal_bus_hatch": "Universal Bus Hatch",
+  "block.sustained_industry.deep_crust_drill": "Deep Crust Hydrothermal Drill",
+  "block.sustained_industry.froth_flotation_cell": "Industrial Froth Flotation Cell",
+  "block.sustained_industry.acid_leaching_column": "Counter-Current Acid Leaching Column",
+  "block.sustained_industry.hpht_press": "HPHT Diamond Press",
+  "block.sustained_industry.hydrothermal_autoclave": "Hydrothermal Weathering Autoclave",
+  "block.sustained_industry.riveted_steel_casing": "Riveted Steel Casing",
+  "block.sustained_industry.industrial_steel_frame": "Industrial Steel Frame",
+  "block.sustained_industry.industrial_sight_glass": "Industrial Sight Glass",
+
+  "item.sustained_industry.bulk_pallet": "Bulk Pallet",
+  "item.sustained_industry.silicate_tailings": "Silicate Tailings",
+  "item.sustained_industry.spent_gypsum_sand": "Spent Gypsum Sand",
+  "item.sustained_industry.compressed_graphite_block": "Compressed Graphite Block",
+  "item.sustained_industry.carbon_slag": "Uncrystallized Carbon Slag",
+  "item.sustained_industry.industrial_wrench": "Industrial Calibration Wrench",
+  "item.sustained_industry.drilling_mud_bucket": "High-Pressure Drilling Mud Bucket",
+  "item.sustained_industry.polymetallic_slurry_bucket": "Polymetallic Hydrothermal Slurry Bucket",
+  "item.sustained_industry.weak_acid_filtrate_bucket": "Weak Acid Filtrate Bucket",
+
+  "fluid_type.sustained_industry.drilling_mud": "High-Pressure Drilling Mud",
+  "fluid_type.sustained_industry.polymetallic_slurry": "Polymetallic Hydrothermal Slurry",
+  "fluid_type.sustained_industry.weak_acid_filtrate": "Weak Acid Filtrate",
+
+  "tooltip.sustained_industry.hold_shift": "Hold [Shift] for industrial specs & controls",
+  "tooltip.sustained_industry.pallet.empty": "Empty Pallet — load inside a Pallet Packer",
+  "tooltip.sustained_industry.pallet.contents": "Contents: %s × %s",
+  "tooltip.sustained_industry.pallet.no_nesting": "Anti-nesting guard: cannot pack containers or pallets.",
+
+  "tooltip.sustained_industry.stack_vault.summary": "O(1) LIFO run-length compressed bulk buffer vault (auto-merges up to 3×3×16).",
+  "tooltip.sustained_industry.stack_vault.detail": "Size: 1×1×1 up to 3×3×16 cuboid (8,192 items/block). Only top run is popped; zero slot scanning. Right-click to inspect fill & top item; ideal beneath Drills & Crushing Wheels.",
+
+  "tooltip.sustained_industry.heap_vault.summary": "O(1) keyed bulk vault with lazy priority drain (OFF / MAX / MIN modes).",
+  "tooltip.sustained_industry.heap_vault.detail": "Size: 1×1×1 up to 3×3×16 cuboid (8,192 items/block, up to 1,024 types). Right-click with Industrial Wrench to cycle OFF (direct) / MAX (drain overflow) / MIN (supply scarcest).",
+
+  "tooltip.sustained_industry.bulk_chute.summary": "Atomic 64 / 512 batch transfer chute with version-based O(1) sleep.",
+  "tooltip.sustained_industry.bulk_chute.detail": "Place in any of 6 directions; pulls from behind and pushes forward. Wrench right-click toggles 64 vs 512 batch; right-click with an item sets ghost filter (sneak empty hand clears).",
+
+  "tooltip.sustained_industry.pallet_packer.summary": "Lossless packer/unpacker converting 64 or 512 bulk items into a single Bulk Pallet.",
+  "tooltip.sustained_industry.pallet_packer.detail": "Power: 20 FE/t (also runs via redstone pulse or manual right-click without FE). Wrench right-click toggles Pack / Unpack mode; sneak + wrench toggles 64 / 512 batch target.",
+
+  "tooltip.sustained_industry.universal_bus_hatch.summary": "Unified multiblock I/O port for Bulk Items, Fluids, Energy, and Mekanism Chemicals.",
+  "tooltip.sustained_industry.universal_bus_hatch.detail": "Install anywhere on a heavy machine casing wall. Settles batch transfers every 20 ticks (configurable) and exposes IBulkItemHandler for 64-Chute fast paths.",
+
+  "tooltip.sustained_industry.deep_crust_drill.summary": "3×3×7 geothermal drilling rig pumping Polymetallic Slurry from deep fissures.",
+  "tooltip.sustained_industry.deep_crust_drill.detail": "Structure: 3×3×7 (best at Y ≤ 16 or Nether; soft-relaxed by default). Input: 2000 mB Drilling Mud, 400 FE/t (or Create SU). Output: 1000 mB Polymetallic Slurry + Cobblestone (Nether bonus: Ancient Debris).",
+
+  "tooltip.sustained_industry.froth_flotation_cell.summary": "3×3×3 flotation separator extracting multi-metal raw ores from hydrothermal slurry.",
+  "tooltip.sustained_industry.froth_flotation_cell.detail": "Structure: 3×3×3. Input: 1000 mB Slurry + 500 mB Water + Charcoal, 250 FE/t. Output: Copper, Zinc, Tin, Lead, Osmium, Iron, Gold raw ores (tag-resolved) + Silicate Tailings.",
+
+  "tooltip.sustained_industry.acid_leaching_column.summary": "3×3×6 counter-current leaching tower extracting Uranium & trace metals from tailings.",
+  "tooltip.sustained_industry.acid_leaching_column.detail": "Structure: 3×3×6. Input: 16 Silicate Tailings/Tuff + 500 mB Sulfuric Acid (Mekanism or Weak Acid Filtrate), 600 FE/t. Output: Raw Uranium, Lead/Osmium dust, Spent Gypsum Sand, 325 mB Weak Acid Filtrate.",
+
+  "tooltip.sustained_industry.hpht_press.summary": "3×3×4 high-pressure high-temperature anvil crystallizing graphite into Diamonds.",
+  "tooltip.sustained_industry.hpht_press.detail": "Structure: 3×3×4. Input: 4 Compressed Graphite Blocks, 2000 FE/t for 400 ticks. Output: 1 Diamond + 15% Uncrystallized Carbon Slag (recyclable).",
+
+  "tooltip.sustained_industry.hydrothermal_autoclave.summary": "3×3×3 pressurized vessel synthesizing Clay, Redstone, Glowstone, Lapis & Emerald.",
+  "tooltip.sustained_industry.hydrothermal_autoclave.detail": "Structure: 3×3×3. Uses rock/gypsum sand, quartz, trace metals & water at 300–450 FE/t to close non-metal mineral loops cleanly.",
+
+  "tooltip.sustained_industry.riveted_steel_casing.summary": "Pressure-rated forged steel structural wall for all heavy multiblock machines.",
+  "tooltip.sustained_industry.riveted_steel_casing.detail": "Forms the base, walls, and roof of Deep Crust Drill, Flotation Cell, Acid Column, HPHT Press, and Autoclave. Replace wall blocks with Universal Bus Hatches as needed.",
+
+  "tooltip.sustained_industry.industrial_steel_frame.summary": "Open structural truss frame for drilling derricks and HPHT press upper gantries.",
+  "tooltip.sustained_industry.industrial_steel_frame.detail": "Used in the upper tower of the Deep Crust Drill (3×3×7) and the structural frame of the HPHT Press (3×3×4).",
+
+  "tooltip.sustained_industry.industrial_sight_glass.summary": "Reinforced process window displaying multiblock fill/progress level (0–4).",
+  "tooltip.sustained_industry.industrial_sight_glass.detail": "Embed in the mid-walls of Flotation Cells, Acid Leaching Columns, and Autoclaves. Updates only on coarse 0–4 level thresholds for zero sync spam.",
+
+  "tooltip.sustained_industry.bulk_pallet.summary": "Unstackable steel-strapped bulk pallet holding 64 or 512 identical items.",
+  "tooltip.sustained_industry.bulk_pallet.detail": "Reduces belt entities and mechanical arm interactions by 64×–512× on Create belts & trains. Pack and unpack losslessly using a Pallet Packer.",
+
+  "tooltip.sustained_industry.silicate_tailings.summary": "Fine mineral sand byproduct from Froth Flotation or rock crushing.",
+  "tooltip.sustained_industry.silicate_tailings.detail": "Feed 16 Silicate Tailings into the Counter-Current Acid Leaching Column to extract Raw Uranium and trace Lead/Osmium.",
+
+  "tooltip.sustained_industry.spent_gypsum_sand.summary": "Neutralized gypsum byproduct from Counter-Current Acid Leaching.",
+  "tooltip.sustained_industry.spent_gypsum_sand.detail": "Zero-waste closure: process in the Hydrothermal Autoclave into Clay Blocks, or craft into White Concrete Powder.",
+
+  "tooltip.sustained_industry.compressed_graphite_block.summary": "High-purity dense carbon briquette compacted from coal or charcoal.",
+  "tooltip.sustained_industry.compressed_graphite_block.detail": "Feed 4 Compressed Graphite Blocks into the HPHT Diamond Press to synthesize pure Diamonds.",
+
+  "tooltip.sustained_industry.carbon_slag.summary": "Uncrystallized carbon byproduct (15% chance) from the HPHT Diamond Press.",
+  "tooltip.sustained_industry.carbon_slag.detail": "Re-compress 4 Carbon Slag back into a Compressed Graphite Block, or burn as high-density furnace fuel (1600 ticks).",
+
+  "tooltip.sustained_industry.industrial_wrench.summary": "Precision calibration tool for multiblocks, vaults, chutes, and packers.",
+  "tooltip.sustained_industry.industrial_wrench.detail": "Right-click Controller: check structure & pinpoint missing block coordinates. Right-click Heap Vault: cycle OFF/MAX/MIN. Right-click 64-Chute: toggle 64/512 batch. Right-click Packer: toggle Pack/Unpack.",
+
+  "tooltip.sustained_industry.drilling_mud_bucket.summary": "Bucket of clay-thickened High-Pressure Drilling Mud.",
+  "tooltip.sustained_industry.drilling_mud_bucket.detail": "Crafted from Water + Clay (or Autoclave). Pump into a Deep Crust Drill to extract Polymetallic Hydrothermal Slurry.",
+
+  "tooltip.sustained_industry.polymetallic_slurry_bucket.summary": "Bucket of mineral-rich Polymetallic Hydrothermal Slurry.",
+  "tooltip.sustained_industry.polymetallic_slurry_bucket.detail": "Pumped by the Deep Crust Drill. Pipe into an Industrial Froth Flotation Cell to separate raw metal ores.",
+
+  "tooltip.sustained_industry.weak_acid_filtrate_bucket.summary": "Bucket of recycled Weak Acid Filtrate from acid leaching.",
+  "tooltip.sustained_industry.weak_acid_filtrate_bucket.detail": "65% acid recovery loop from the Acid Leaching Column. Recycle directly back into leaching or top up with Sulfur/Gunpowder in the Autoclave.",
+
+  "mode.sustained_industry.heap.off": "OFF (Direct O(1))",
+  "mode.sustained_industry.heap.max": "MAX (Drain Overflow)",
+  "mode.sustained_industry.heap.min": "MIN (Supply Scarcest)",
+
+  "message.sustained_industry.multiblock.formed": "[Sustained Industry] %s structure complete! Energy: %s/%s FE | Progress: %s%% | Buses: %s",
+  "message.sustained_industry.multiblock.missing": "[Sustained Industry] Structure incomplete: missing [%s] at (%s, %s, %s)",
+  "message.sustained_industry.multiblock.depth_hint": "[Sustained Industry] Tip: Deep Crust Drill achieves full geothermal pressure at Y ≤ 16 or in the Nether.",
+  "message.sustained_industry.vault.stack_status": "[Stack Vault] %s/%s items (%s%%) | Runs: %s | Volume: %s blocks | Top: %s",
+  "message.sustained_industry.vault.heap_status": "[Heap Vault] %s/%s items (%s%%) | Types: %s | Mode: %s | Next: %s",
+  "message.sustained_industry.vault.heap_mode_changed": "[Heap Vault] Output priority switched to: %s",
+  "message.sustained_industry.vault.empty": "Empty",
+  "message.sustained_industry.chute.batch_changed": "[64-Chute] Atomic batch size set to: %s",
+  "message.sustained_industry.chute.filter_set": "[64-Chute] Ghost filter locked to: %s",
+  "message.sustained_industry.chute.filter_cleared": "[64-Chute] Ghost filter cleared (accepts all items)",
+  "message.sustained_industry.packer.mode_changed": "[Pallet Packer] Mode set to: %s (target batch: %s)",
+  "message.sustained_industry.packer.mode_pack": "PACK",
+  "message.sustained_industry.packer.mode_unpack": "UNPACK",
+  "message.sustained_industry.packer.status": "[Pallet Packer] Mode: %s | Batch: %s | Stored: %s | Energy: %s/%s FE",
+  "message.sustained_industry.bus.status": "[Universal Bus] Linked to: %s | Energy: %s FE | Fluids: %s mB | Bulk Items: %s",
+  "message.sustained_industry.bus.unlinked": "[Universal Bus] Not attached to a formed multiblock machine.",
+
+  "jei.sustained_industry.deep_crust_drill": "Deep Crust Hydrothermal Drill",
+  "jei.sustained_industry.froth_flotation_cell": "Industrial Froth Flotation Cell",
+  "jei.sustained_industry.acid_leaching_column": "Counter-Current Acid Leaching",
+  "jei.sustained_industry.hpht_press": "HPHT Diamond Press",
+  "jei.sustained_industry.hydrothermal_autoclave": "Hydrothermal Autoclave",
+  "jei.sustained_industry.energy_per_tick": "%s FE/t",
+  "jei.sustained_industry.duration_ticks": "%s ticks (%ss)",
+  "jei.sustained_industry.nether_bonus": "Nether Bonus: %s%%"
+}

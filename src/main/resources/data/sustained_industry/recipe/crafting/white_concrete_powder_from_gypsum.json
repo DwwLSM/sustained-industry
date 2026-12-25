@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GSG",
+    "SKS",
+    "GSG"
+  ],
+  "key": {
+    "G": {
+      "item": "sustained_industry:spent_gypsum_sand"
+    },
+    "S": {
+      "item": "minecraft:sand"
+    },
+    "K": {
+      "item": "minecraft:gravel"
+    }
+  },
+  "result": {
+    "id": "minecraft:white_concrete_powder",
+    "count": 8
+  }
+}

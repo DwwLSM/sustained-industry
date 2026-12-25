@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "active=false,facing=north,unpack=false": {
+      "model": "sustained_industry:block/pallet_packer_pack_off"
+    },
+    "active=false,facing=east,unpack=false": {
+      "model": "sustained_industry:block/pallet_packer_pack_off",
+      "y": 90
+    },
+    "active=false,facing=south,unpack=false": {
+      "model": "sustained_industry:block/pallet_packer_pack_off",
+      "y": 180
+    },
+    "active=false,facing=west,unpack=false": {
+      "model": "sustained_industry:block/pallet_packer_pack_off",
+      "y": 270
+    },
+    "active=true,facing=north,unpack=false": {
+      "model": "sustained_industry:block/pallet_packer_pack_on"
+    },
+    "active=true,facing=east,unpack=false": {
+      "model": "sustained_industry:block/pallet_packer_pack_on",
+      "y": 90
+    },
+    "active=true,facing=south,unpack=false": {
+      "model": "sustained_industry:block/pallet_packer_pack_on",
+      "y": 180
+    },
+    "active=true,facing=west,unpack=false": {
+      "model": "sustained_industry:block/pallet_packer_pack_on",
+      "y": 270
+    },
+    "active=false,facing=north,unpack=true": {
+      "model": "sustained_industry:block/pallet_packer_unpack_off"
+    },
+    "active=false,facing=east,unpack=true": {
+      "model": "sustained_industry:block/pallet_packer_unpack_off",
+      "y": 90
+    },
+    "active=false,facing=south,unpack=true": {
+      "model": "sustained_industry:block/pallet_packer_unpack_off",
+      "y": 180
+    },
+    "active=false,facing=west,unpack=true": {
+      "model": "sustained_industry:block/pallet_packer_unpack_off",
+      "y": 270
+    },
+    "active=true,facing=north,unpack=true": {
+      "model": "sustained_industry:block/pallet_packer_unpack_on"
+    },
+    "active=true,facing=east,unpack=true": {
+      "model": "sustained_industry:block/pallet_packer_unpack_on",
+      "y": 90
+    },
+    "active=true,facing=south,unpack=true": {
+      "model": "sustained_industry:block/pallet_packer_unpack_on",
+      "y": 180
+    },
+    "active=true,facing=west,unpack=true": {
+      "model": "sustained_industry:block/pallet_packer_unpack_on",
+      "y": 270
+    }
+  }
+}

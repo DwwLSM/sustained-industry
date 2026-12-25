@@ -1,0 +1,56 @@
+{
+  "variants": {
+    "bulk_mode=false,facing=down": {
+      "model": "sustained_industry:block/bulk_chute_std"
+    },
+    "bulk_mode=false,facing=up": {
+      "model": "sustained_industry:block/bulk_chute_std",
+      "x": 180
+    },
+    "bulk_mode=false,facing=north": {
+      "model": "sustained_industry:block/bulk_chute_std",
+      "x": 90
+    },
+    "bulk_mode=false,facing=south": {
+      "model": "sustained_industry:block/bulk_chute_std",
+      "x": 90,
+      "y": 180
+    },
+    "bulk_mode=false,facing=west": {
+      "model": "sustained_industry:block/bulk_chute_std",
+      "x": 90,
+      "y": 270
+    },
+    "bulk_mode=false,facing=east": {
+      "model": "sustained_industry:block/bulk_chute_std",
+      "x": 90,
+      "y": 90
+    },
+    "bulk_mode=true,facing=down": {
+      "model": "sustained_industry:block/bulk_chute_bulk"
+    },
+    "bulk_mode=true,facing=up": {
+      "model": "sustained_industry:block/bulk_chute_bulk",
+      "x": 180
+    },
+    "bulk_mode=true,facing=north": {
+      "model": "sustained_industry:block/bulk_chute_bulk",
+      "x": 90
+    },
+    "bulk_mode=true,facing=south": {
+      "model": "sustained_industry:block/bulk_chute_bulk",
+      "x": 90,
+      "y": 180
+    },
+    "bulk_mode=true,facing=west": {
+      "model": "sustained_industry:block/bulk_chute_bulk",
+      "x": 90,
+      "y": 270
+    },
+    "bulk_mode=true,facing=east": {
+      "model": "sustained_industry:block/bulk_chute_bulk",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

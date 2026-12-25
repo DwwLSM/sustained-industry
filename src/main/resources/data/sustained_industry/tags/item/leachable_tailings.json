@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "sustained_industry:silicate_tailings",
+    "minecraft:tuff"
+  ]
+}

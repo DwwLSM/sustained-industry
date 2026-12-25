@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "sustained_industry:item/weak_acid_filtrate_bucket"
+  }
+}

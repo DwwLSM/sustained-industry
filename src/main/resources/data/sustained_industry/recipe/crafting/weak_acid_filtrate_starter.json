@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "minecraft:water_bucket"
+    },
+    {
+      "tag": "sustained_industry:sulfur_reagents"
+    },
+    {
+      "tag": "sustained_industry:sulfur_reagents"
+    },
+    {
+      "item": "minecraft:glowstone_dust"
+    }
+  ],
+  "result": {
+    "id": "sustained_industry:weak_acid_filtrate_bucket",
+    "count": 1
+  }
+}

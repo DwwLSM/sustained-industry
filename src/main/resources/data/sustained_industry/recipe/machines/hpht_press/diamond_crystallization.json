@@ -1,0 +1,25 @@
+{
+  "type": "sustained_industry:hpht_press",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "item": "sustained_industry:compressed_graphite_block"
+      },
+      "count": 4
+    }
+  ],
+  "item_outputs": [
+    {
+      "fallback": "minecraft:diamond",
+      "count": 1,
+      "chance": 1.0
+    },
+    {
+      "fallback": "sustained_industry:carbon_slag",
+      "count": 1,
+      "chance": 0.15
+    }
+  ],
+  "duration_ticks": 400,
+  "energy_per_tick": 2000
+}

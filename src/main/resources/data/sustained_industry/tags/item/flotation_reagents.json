@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:charcoal",
+    {
+      "id": "#c:dusts/charcoal",
+      "required": false
+    }
+  ]
+}

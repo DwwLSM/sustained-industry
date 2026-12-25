@@ -1,0 +1,26 @@
+{
+  "type": "sustained_industry:hydrothermal_autoclave",
+  "item_inputs": [
+    {
+      "ingredient": {
+        "tag": "sustained_industry:weatherable_minerals"
+      },
+      "count": 4
+    }
+  ],
+  "fluid_inputs": [
+    {
+      "fluid": "minecraft:water",
+      "amount": 1000
+    }
+  ],
+  "item_outputs": [
+    {
+      "fallback": "minecraft:clay",
+      "count": 4,
+      "chance": 1.0
+    }
+  ],
+  "duration_ticks": 60,
+  "energy_per_tick": 300
+}
