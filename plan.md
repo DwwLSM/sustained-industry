@@ -1,6 +1,7 @@
 # Development Plan — Sustained Industry (`sustained_industry`)
 
-- **Target:** Minecraft `1.21.1` / NeoForge `21.1.84` / Java `21`
+- **Version:** `0.1.0` (Prerelease)
+- **Target:** Minecraft `1.21.1` / NeoForge `21.1.84` / Java `21+` (Gradle `9.1.0` + `net.neoforged.moddev 2.0.151`, Java `25` compatible with `options.release = 21`)
 - **Repository:** `https://github.com/DwwLSM/sustained-industry`
 - **Core Discipline:** Strict Additive Contract, Four-Part Contract Comments (`Purpose`, `Invariants`, `Boundaries`, `Side Effects`), $\pi$ time-boxing & $\pi(t)$ complexity convergence.
 
@@ -8,43 +9,42 @@
 
 ## Milestones
 
-### M0: Project Foundation & Anchor (`done`)
+### M0: Project Foundation & Java 25 Toolchain (`done`)
 - [x] `LICENSE` (DwwLSM Personal Non-Commercial & No-Claude License)
-- [x] `plan.md` initialized
-- [x] Gradle 8.10.2 wrapper + NeoForge 1.21.1 `net.neoforged.moddev` (`2.0.78`) + JEI API (`19.21.0.247`)
+- [x] Version normalized to `0.1.0` prerelease (`gradle.properties`, docs, release notes)
+- [x] Gradle `9.1.0` wrapper + `net.neoforged.moddev` `2.0.151` + `options.release = 21` (Java 25 verified)
 - [x] `META-INF/neoforge.mods.toml`, `SustainedIndustry.java`, `SustainedConfig.java`, all registries
-- [x] **Exit Gate:** `./gradlew compileJava` passed cleanly
 
-### M1: CPU-Friendly Storage & Logistics Kernel (`done`)
-- [x] `ItemKey` (immutable pre-hashed key, `CONTAINER`/`BUNDLE_CONTENTS` nesting guard)
-- [x] `IBulkItemHandler` custom NeoForge `BlockCapability`
-- [x] `StackVaultStorage` (`ArrayDeque<StackEntry>`, `maxRuns = 2048`, $O(1)$ LIFO)
-- [x] `HeapVaultStorage` (`Object2LongOpenHashMap` + lazy `PriorityQueue` for `OFF`/`MAX`/`MIN`, `maxUniqueTypes = 1024`, `4×` compaction)
-- [x] `VaultItemHandlerAdapter` (2-slot virtual view)
-- [x] `StackVaultBlock` & `HeapVaultBlock` (auto-merging cuboid multiblock up to `3×3×16`, fill_level `0..4`, zero-spam sync)
-- [x] `BulkChuteBlock` & `BulkChuteBlockEntity` (64/512 atomic batch, `stateVersion` fast-path sleep, `1->2->4->8->20` backoff, ghost filter, loaded-chunk guard)
-- [x] `BulkPalletItem` (`DataComponentType` `(ItemKey, count)`, anti-nesting) + `PalletPackerBlock` (dual mode, 20 FE/t + manual/redstone fallback)
-- [x] `UniversalBusHatchBlock` (Item + BulkItem + Fluid + Energy + soft Mekanism Chemical, 20-tick batch settlement)
+### M1: CPU-Friendly Storage & Logistics Kernel + P0 Hardening (`done`)
+- [x] `ItemKey` (immutable pre-hashed key; blocks `CONTAINER`, `BUNDLE_CONTENTS`, and non-empty boxed `VAULT_CONTENTS`)
+- [x] `VaultContentsData` (`DataComponentType` boxing with `MAX_SERIALIZED_BYTES = 32_768` Anti-Book-Ban guard)
+- [x] `VaultMultiblockHelper` (read-only capacity/`maxRuns`/`maxUniqueTypes` merge preflight, break-first lossless migration, maximal cuboid partitioning)
+- [x] Unified single-drop `minecraft:copy_components` loot tables (`stack_vault.json`, `heap_vault.json`) + `VaultBreakGuard`
+- [x] `UniversalBusHatchBlockEntity` simulate-first fluid push with lossless remainder rollback
+- [x] `RestorableEnergyStorage` lossless NBT energy persistence on `HeavyMachineBlockEntity` & `PalletPackerBlockEntity`
+- [x] `P0P1RegressionTest` + `StorageKernelFuzzTest` (100,000-op conservation fuzzing)
 
-### M2: Sustainable Heavy Industry Machines & Data Recipes (`done`)
-- [x] Multiblock structure validator (`MultiblockPattern`) with exact missing-block coordinates + flame/end-rod particle highlight
-- [x] 3 Structural blocks: `riveted_steel_casing`, `industrial_steel_frame`, `industrial_sight_glass`
-- [x] 5 Heavy machines: `deep_crust_drill` (`3×3×7`), `froth_flotation_cell` (`3×3×3`), `acid_leaching_column` (`3×3×6`), `hpht_press` (`3×3×4`), `hydrothermal_autoclave` (`3×3×3`)
-- [x] 3 Fluids + buckets: `drilling_mud`, `polymetallic_slurry`, `weak_acid_filtrate`
-- [x] 5 Items/Tools: `silicate_tailings`, `spent_gypsum_sand`, `compressed_graphite_block`, `carbon_slag`, `industrial_wrench`
-- [x] 33 strict-additive data-driven JSON recipes (`data/sustained_industry/recipe/`) + soft tag resolution (`minecraft -> create -> mekanism -> sustained_industry`)
-- [x] Soft compat bridges (`compat/create`, `compat/mekanism`, `compat/jei`)
+### M2: Sustainable Heavy Industry & P1 Compat Fixes (`done`)
+- [x] Honest pure-FE `CreateCompat` (removed free-energy RPM harvest; documented SU roadmap)
+- [x] `MekanismCompat` dedicated chemical Sulfuric Acid reagent buffer separated from `weak_acid_filtrate` byproduct + one-time `LOGGER.warn`
+- [x] `PalletData` explicit anti-nesting for `BulkPalletItem` and boxed vaults
+- [x] `HeavyMachineBlockEntity` 128-unique-output-type room guard & immediate chunk-reload bus rebinding
+- [x] `RecipeAndClosedLoopTest` real JSON item tag expansion under `data/sustained_industry/tags/item/*.json`
 
-### M3: Procedural Assets & In-Game Polish (`done`)
-- [x] `scripts/generate_assets.py` (67 procedural 16×16 PNGs, 69 models, 16 blockstates, 13 loot tables)
-- [x] `zh_cn.json` & `en_us.json` (101 synchronized keys, Shift tooltips, multiblock diagnostics)
-- [x] `scripts/verify_assets.py` — 100% PASSED
+### M3: Zero-Alt-Tab UX, Advancements & Trilingual Assets (`done`)
+- [x] Vanilla Advancement Guide Tab (`data/sustained_industry/advancement/`, 11 entries across Logistics & Heavy Industry branches)
+- [x] Wrench 3D particle missing-block highlights (`FLAME`, `END_ROD`, `ELECTRIC_SPARK`) & single-bottleneck self-diagnosis
+- [x] Plain-language Shift Tooltips & JEI Info pages
+- [x] 100%-aligned trilingual lang files: `en_us.json`, `zh_hk.json` (idiomatic HK Traditional), `zh_cn.json` (`64 批量溜槽`)
 
-### M4: Player Docs & Production Build (`done`)
-- [x] `README.md`, `docs/PLAYER_GUIDE.md` (22/22 coverage), `docs/RECIPES.md`, `CHANGELOG.md`, `RELEASE_NOTES.md`
-- [x] `./gradlew test build` (9/9 passed, 286 KB JAR verified via `jar tf`)
+### M4: Data-Driven Pixel-Sharp Doc Images & Symmetric Trilingual Docs (`done`)
+- [x] `scripts/render_doc_images.py` (`NEAREST` pixel-sharp icons, 3×3 crafting grids, machine cards, layered multiblock blueprints under `docs/assets/`)
+- [x] Symmetric trilingual docs: `README.md`, `README.zh-HK.md`, `README.zh-CN.md`, `docs/{en,zh-hk,zh-cn}/{PLAYER_GUIDE,RECIPES}.md`
+- [x] Strengthened `scripts/verify_assets.py` (trilingual parity, advancements, anti-dupe loot tables, doc PNGs, zero broken Markdown links, zero Mojang textures in resources)
 
-### M5: Release & Publish (`in_progress`)
-- [ ] Git init, clean commits, tag `v1.0.0`
-- [ ] Push to `https://github.com/DwwLSM/sustained-industry`
-- [ ] Create GitHub Release `v1.0.0` with `sustained_industry-1.21.1-1.0.0.jar` & `RELEASE_NOTES.md`
+### M5: 4 Local Verification Gates & `v0.1.0` Prerelease Publish (`done`)
+- [x] Gate 1: `python scripts/render_doc_images.py`
+- [x] Gate 2: `.\gradlew.bat test build --no-daemon` (Java 25 + Gradle 9.1.0, 16/16 tests passed)
+- [x] Gate 3: `python scripts/verify_assets.py` (100% green, 150 trilingual keys, 63 doc PNGs, 375 links)
+- [x] Gate 4: `jar tf build/libs/sustained_industry-1.21.1-0.1.0.jar` (352 entries, 0 Mojang assets)
+- [x] Gate 5: Push `main`, retract `v1.0.0` Tag & Release, tag & publish `v0.1.0` (`prerelease: true`)

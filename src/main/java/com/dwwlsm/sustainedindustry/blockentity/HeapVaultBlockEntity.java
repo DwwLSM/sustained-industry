@@ -4,6 +4,7 @@ import com.dwwlsm.sustainedindustry.SustainedConfig;
 import com.dwwlsm.sustainedindustry.api.HeapOutputMode;
 import com.dwwlsm.sustainedindustry.api.IBulkItemHandler;
 import com.dwwlsm.sustainedindustry.api.ItemKey;
+import com.dwwlsm.sustainedindustry.api.VaultContentsData;
 import com.dwwlsm.sustainedindustry.block.HeapVaultBlock;
 import com.dwwlsm.sustainedindustry.registry.ModBlockEntities;
 import com.dwwlsm.sustainedindustry.storage.HeapVaultStorage;
@@ -13,11 +14,16 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Purpose:
  *   BlockEntity backing the Heap Vault multiblock, wrapping {@link HeapVaultStorage} with
- *   O(1) keyed storage, lazy OFF/MAX/MIN priority draining, and synchronized BlockState visuals.
+ *   O(1) keyed storage, lazy OFF/MAX/MIN priority draining, synchronized BlockState visuals,
+ *   and lossless DataComponent boxing/restoration via {@link VaultContentsData}.
  *
  * Invariants:
  *   - All members in a formed cuboid mirror the controller's {@code fill_level} and {@code mode}.
@@ -63,6 +69,34 @@ public final class HeapVaultBlockEntity extends AbstractVaultBlockEntity {
     @Override
     protected void setLocalCapacity(long capacity) {
         storage.setCapacity(capacity);
+    }
+
+    @Override
+    @Nullable
+    public VaultContentsData snapshotContentsData() {
+        if (storage.isEmpty()) {
+            return null;
+        }
+        List<VaultContentsData.VaultEntry> entries = new ArrayList<>(storage.uniqueTypeCount());
+        for (HeapVaultStorage.StoredEntry e : storage.snapshotEntries()) {
+            if (e.count() > 0L) {
+                entries.add(new VaultContentsData.VaultEntry(e.key(), e.count()));
+            }
+        }
+        return entries.isEmpty() ? null : new VaultContentsData(false, storage.mode(), entries);
+    }
+
+    @Override
+    public void restoreContentsData(VaultContentsData data) {
+        if (data == null || data.isEmpty()) {
+            return;
+        }
+        storage.setMode(data.heapMode());
+        long requiredCap = Math.max(storage.capacity(), data.totalCount());
+        storage.setCapacity(requiredCap);
+        for (VaultContentsData.VaultEntry entry : data.entries()) {
+            storage.insertBulk(entry.key(), entry.count(), false);
+        }
     }
 
     private void onHeapChanged() {
@@ -114,16 +148,6 @@ public final class HeapVaultBlockEntity extends AbstractVaultBlockEntity {
                 s.totalCount(), s.capacity(), pct, s.uniqueTypeCount(),
                 Component.translatable(s.mode().translationKey()), nextText
         );
-    }
-
-    @Override
-    public void dropContentsOnBreak() {
-        if (!isController() || storage.isEmpty()) {
-            return;
-        }
-        for (HeapVaultStorage.StoredEntry entry : storage.drainAll()) {
-            dropItemStackCapped(entry.key().toStack(1), entry.count());
-        }
     }
 
     @Override

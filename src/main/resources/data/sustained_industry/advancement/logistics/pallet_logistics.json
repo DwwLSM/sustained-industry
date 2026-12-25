@@ -1,0 +1,48 @@
+{
+  "display": {
+    "icon": {
+      "id": "sustained_industry:bulk_pallet"
+    },
+    "title": {
+      "translate": "advancement.sustained_industry.pallet_logistics.title"
+    },
+    "description": {
+      "translate": "advancement.sustained_industry.pallet_logistics.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_packer": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "sustained_industry:pallet_packer"
+          }
+        ]
+      }
+    },
+    "has_pallet": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "sustained_industry:bulk_pallet"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "sustained_industry:logistics/heap_vault",
+  "requirements": [
+    [
+      "has_packer"
+    ],
+    [
+      "has_pallet"
+    ]
+  ]
+}

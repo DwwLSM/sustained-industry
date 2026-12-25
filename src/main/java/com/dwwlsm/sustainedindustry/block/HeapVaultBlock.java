@@ -3,12 +3,14 @@ package com.dwwlsm.sustainedindustry.block;
 import com.dwwlsm.sustainedindustry.api.HeapOutputMode;
 import com.dwwlsm.sustainedindustry.blockentity.HeapVaultBlockEntity;
 import com.dwwlsm.sustainedindustry.item.IndustrialWrenchItem;
+import com.dwwlsm.sustainedindustry.item.VaultBlockItem;
 import com.dwwlsm.sustainedindustry.storage.VaultMultiblockHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -25,10 +27,13 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Purpose:
  *   Heap Vault multiblock component block. Supports auto-merging up to 3×3×16 with live
- *   BlockState display of both coarse fill level (0..4) and output priority mode (OFF/MAX/MIN).
+ *   BlockState display of both coarse fill level (0..4) and output priority mode (OFF/MAX/MIN),
+ *   preflight merge guards, lossless break-first migration, and unified loot-table component boxing.
  *
  * Invariants:
  *   - Wrench right-click (or sneak + empty hand) cycles {@link HeapOutputMode} across all members.
+ *   - Placement merges ONLY after {@code applyImplicitComponents} restores any boxed inventory.
+ *   - Removal migrates inventory to survivors FIRST and never spawns duplicate drop items.
  *
  * Boundaries:
  *   - Mutates mode and triggers multiblock reformation exclusively on the server side.
@@ -61,19 +66,23 @@ public final class HeapVaultBlock extends Block implements EntityBlock {
     @Override
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
         super.onPlace(state, level, pos, oldState, movedByPiston);
-        if (!level.isClientSide && oldState.getBlock() != this) {
-            VaultMultiblockHelper.reformAround(level, pos, HeapVaultBlockEntity.class, null);
+        if (!level.isClientSide && oldState.getBlock() != this && !VaultBlockItem.isPlacingFromItem()) {
+            VaultMultiblockHelper.tryMergeOnPlace(level, pos, HeapVaultBlockEntity.class, null);
+        }
+    }
+
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (!level.isClientSide) {
+            VaultMultiblockHelper.tryMergeOnPlace(level, pos, HeapVaultBlockEntity.class, placer);
         }
     }
 
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!level.isClientSide && newState.getBlock() != this) {
-            BlockEntity be = level.getBlockEntity(pos);
-            if (be instanceof HeapVaultBlockEntity hv) {
-                hv.dropContentsOnBreak();
-            }
-            VaultMultiblockHelper.reformAround(level, pos, HeapVaultBlockEntity.class, pos);
+            VaultMultiblockHelper.handleVaultBreak(level, pos, HeapVaultBlockEntity.class);
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }

@@ -2,6 +2,7 @@ package com.dwwlsm.sustainedindustry.registry;
 
 import com.dwwlsm.sustainedindustry.SustainedIndustry;
 import com.dwwlsm.sustainedindustry.api.PalletData;
+import com.dwwlsm.sustainedindustry.api.VaultContentsData;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -30,6 +31,11 @@ public final class ModDataComponents {
             DATA_COMPONENTS.registerComponentType("pallet_data", builder -> builder
                     .persistent(PalletData.CODEC)
                     .networkSynchronized(PalletData.STREAM_CODEC));
+
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<VaultContentsData>> VAULT_CONTENTS =
+            DATA_COMPONENTS.registerComponentType("vault_contents", builder -> builder
+                    .persistent(VaultContentsData.CODEC)
+                    .networkSynchronized(VaultContentsData.STREAM_CODEC));
 
     private ModDataComponents() {
     }

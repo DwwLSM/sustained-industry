@@ -1,0 +1,30 @@
+{
+  "display": {
+    "icon": {
+      "id": "sustained_industry:bulk_chute"
+    },
+    "title": {
+      "translate": "advancement.sustained_industry.bulk_chute.title"
+    },
+    "description": {
+      "translate": "advancement.sustained_industry.bulk_chute.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_bulk_chute": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "sustained_industry:bulk_chute"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "sustained_industry:root"
+}

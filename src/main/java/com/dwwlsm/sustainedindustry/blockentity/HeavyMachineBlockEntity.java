@@ -5,7 +5,6 @@ import com.dwwlsm.sustainedindustry.api.IBulkItemHandler;
 import com.dwwlsm.sustainedindustry.api.ItemKey;
 import com.dwwlsm.sustainedindustry.block.HeavyMachineBlock;
 import com.dwwlsm.sustainedindustry.block.SightGlassBlock;
-import com.dwwlsm.sustainedindustry.compat.create.CreateCompat;
 import com.dwwlsm.sustainedindustry.multiblock.MachineType;
 import com.dwwlsm.sustainedindustry.multiblock.MultiblockPattern;
 import com.dwwlsm.sustainedindustry.multiblock.MultiblockValidationResult;
@@ -14,12 +13,14 @@ import com.dwwlsm.sustainedindustry.recipe.IndustrialMachineRecipe;
 import com.dwwlsm.sustainedindustry.registry.ModBlockEntities;
 import com.dwwlsm.sustainedindustry.registry.ModRecipes;
 import com.dwwlsm.sustainedindustry.storage.HeapVaultStorage;
+import com.dwwlsm.sustainedindustry.storage.RestorableEnergyStorage;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Containers;
 import net.minecraft.world.entity.player.Player;
@@ -30,7 +31,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.energy.EnergyStorage;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
@@ -39,33 +39,43 @@ import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Purpose:
  *   Unified server-side multiblock controller BlockEntity driving all five Sustained Industry
- *   heavy machines. Manages periodic structure validation, Universal Bus Hatch binding,
- *   Industrial Sight Glass coarse level indicators (0..4), dual fluid input tanks, bulk item
- *   input/output buffers, FE + optional Create SU power consumption, and data-driven recipes.
+ *   heavy machines. Manages periodic & reload-triggered structure validation, Universal Bus Hatch
+ *   binding, Industrial Sight Glass coarse level indicators (0..4), dual fluid input tanks, a
+ *   dedicated Mekanism Sulfuric Acid chemical input buffer (strictly separated from byproduct
+ *   {@code weak_acid_filtrate}), bulk item input/output buffers, lossless FE persistence, and
+ *   pinpoint player self-diagnostics.
  *
  * Invariants:
  *   - Machine executes recipes ONLY while {@code formed == true}.
  *   - Sight glass BlockStates update exclusively when {@code fillLevel (0..4)} changes.
- *   - All inputs are verified before consumption; probabilistic yields strictly follow
- *     {@link SustainedConfig#yieldMultiplier()}.
+ *   - {@link #hasOutputRoom(IndustrialMachineRecipe)} enforces BOTH total item count capacity AND
+ *     the 128 unique item-type cap before running a cycle.
+ *   - {@link #loadAdditional} restores stored FE losslessly via {@link RestorableEnergyStorage#setEnergyStored(int)}.
+ *   - Mekanism Sulfuric Acid reagent is buffered separately in {@code mekanismSulfuricAcidMb} and
+ *     is never conflated with recycled {@code weak_acid_filtrate} byproduct fluid.
  *
  * Boundaries:
  *   - Exposes unified {@link IBulkItemHandler}, 2-slot {@link IItemHandler}, 3-tank
  *     {@link IFluidHandler}, and {@link IEnergyStorage} both directly and via bound Bus Hatches.
+ *   - Never imports client-only classes; 3D missing-block particle highlights use {@link ServerLevel#sendParticles}.
  *
  * Side Effects:
  *   - Binds/unbinds {@link UniversalBusHatchBlockEntity} members, updates sight glass & active
- *     BlockStates, and spawns diagnostic particles on missing blocks during player checks.
+ *     BlockStates, and sends server-safe 3D diagnostic particles & bottleneck reports on right-click.
  */
 public final class HeavyMachineBlockEntity extends BlockEntity {
 
     private static final int VALIDATION_INTERVAL_TICKS = 40;
     private static final long ITEM_BUFFER_CAPACITY = 8192L;
+    public static final int MAX_OUTPUT_UNIQUE_TYPES = 128;
+    private static final ResourceLocation SULFURIC_ACID_TAG = ResourceLocation.fromNamespaceAndPath("c", "sulfuric_acid");
 
     private final MachineType machineType;
     private final HeapVaultStorage inputItems;
@@ -73,7 +83,13 @@ public final class HeavyMachineBlockEntity extends BlockEntity {
     private final FluidTank inputFluid0;
     private final FluidTank inputFluid1;
     private final FluidTank outputFluid;
-    private final EnergyStorage energy;
+    private final RestorableEnergyStorage energy;
+
+    /**
+     * Dedicated chemical reagent buffer for Mekanism Sulfuric Acid on Acid Leaching Columns,
+     * keeping incoming chemical acid semantically distinct from recycled {@code weak_acid_filtrate}.
+     */
+    private int mekanismSulfuricAcidMb = 0;
 
     private boolean formed = false;
     private int validationCooldown = 0;
@@ -213,7 +229,6 @@ public final class HeavyMachineBlockEntity extends BlockEntity {
             if (resource.isEmpty()) {
                 return 0;
             }
-            // Prefer tank already holding the same fluid
             if (!inputFluid0.isEmpty() && FluidStack.isSameFluidSameComponents(inputFluid0.getFluid(), resource)) {
                 return inputFluid0.fill(resource, action);
             }
@@ -245,8 +260,8 @@ public final class HeavyMachineBlockEntity extends BlockEntity {
         this.machineType = state.getBlock() instanceof HeavyMachineBlock hmb
                 ? hmb.getMachineType()
                 : MachineType.DEEP_CRUST_DRILL;
-        this.inputItems = new HeapVaultStorage(ITEM_BUFFER_CAPACITY, 128, this::setChanged);
-        this.outputItems = new HeapVaultStorage(ITEM_BUFFER_CAPACITY, 128, this::setChanged);
+        this.inputItems = new HeapVaultStorage(ITEM_BUFFER_CAPACITY, MAX_OUTPUT_UNIQUE_TYPES, this::setChanged);
+        this.outputItems = new HeapVaultStorage(ITEM_BUFFER_CAPACITY, MAX_OUTPUT_UNIQUE_TYPES, this::setChanged);
         int tankCap = machineType.fluidCapacityMb();
         this.inputFluid0 = new FluidTank(tankCap) {
             @Override
@@ -266,7 +281,18 @@ public final class HeavyMachineBlockEntity extends BlockEntity {
                 setChanged();
             }
         };
-        this.energy = new EnergyStorage(machineType.energyCapacity(), Math.max(2000, machineType.nominalFePerTick() * 4), 0);
+        this.energy = new RestorableEnergyStorage(
+                machineType.energyCapacity(),
+                Math.max(2000, machineType.nominalFePerTick() * 4),
+                0
+        );
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        // Force immediate structure revalidation & Universal Bus / Sight Glass rebinding after chunk reload
+        this.validationCooldown = 0;
     }
 
     public MachineType getMachineType() {
@@ -301,19 +327,42 @@ public final class HeavyMachineBlockEntity extends BlockEntity {
         return energy;
     }
 
+    public RestorableEnergyStorage getRestorableEnergyStorage() {
+        return energy;
+    }
+
+    public int getMekanismSulfuricAcidMb() {
+        return mekanismSulfuricAcidMb;
+    }
+
+    public int getMekanismSulfuricAcidCapacity() {
+        return machineType == MachineType.ACID_LEACHING_COLUMN ? machineType.fluidCapacityMb() : 0;
+    }
+
+    /**
+     * Accepts Mekanism Chemical Sulfuric Acid into the Acid Leaching Column's dedicated chemical
+     * acid reagent buffer, keeping it strictly separate from recycled {@code weak_acid_filtrate}.
+     */
+    public int injectMekanismSulfuricAcid(int amountMb, boolean simulate) {
+        if (machineType != MachineType.ACID_LEACHING_COLUMN || amountMb <= 0) {
+            return 0;
+        }
+        int cap = getMekanismSulfuricAcidCapacity();
+        int room = Math.max(0, cap - mekanismSulfuricAcidMb);
+        int accepted = Math.min(amountMb, room);
+        if (!simulate && accepted > 0) {
+            mekanismSulfuricAcidMb += accepted;
+            setChanged();
+        }
+        return accepted;
+    }
+
     public int getTotalFluidStored() {
-        return inputFluid0.getFluidAmount() + inputFluid1.getFluidAmount() + outputFluid.getFluidAmount();
+        return inputFluid0.getFluidAmount() + inputFluid1.getFluidAmount() + outputFluid.getFluidAmount() + mekanismSulfuricAcidMb;
     }
 
     public long getTotalBulkItemsStored() {
         return inputItems.totalCount() + outputItems.totalCount();
-    }
-
-    /**
-     * Allows soft-dependency bridges (e.g., Mekanism Chemical Sulfuric Acid) to inject equivalent fluid.
-     */
-    public int injectCompatFluid(FluidStack stack, IFluidHandler.FluidAction action) {
-        return unifiedFluidHandler.fill(stack, action);
     }
 
     public MultiblockValidationResult revalidateStructure() {
@@ -335,6 +384,12 @@ public final class HeavyMachineBlockEntity extends BlockEntity {
         return result;
     }
 
+    /**
+     * Player inspection entry point (empty hand or Industrial Wrench).
+     * When unformed: reports exact missing coordinate + expected block and spawns a server-safe
+     * 3D particle wireframe highlight at the missing/wrong block.
+     * When formed: reports live telemetry plus the exact single stalling bottleneck if idle.
+     */
     public void validateAndReport(Player player) {
         MultiblockValidationResult result = revalidateStructure();
         if (result.formed()) {
@@ -350,10 +405,28 @@ public final class HeavyMachineBlockEntity extends BlockEntity {
                     ).withStyle(ChatFormatting.GREEN),
                     false
             );
+            if (machineType == MachineType.ACID_LEACHING_COLUMN) {
+                player.displayClientMessage(
+                        Component.translatable(
+                                "message.sustained_industry.diag.acid_tanks",
+                                mekanismSulfuricAcidMb,
+                                inputFluid0.getFluidAmount() + inputFluid1.getFluidAmount(),
+                                outputFluid.getFluidAmount()
+                        ).withStyle(ChatFormatting.AQUA),
+                        false
+                );
+            }
+            if (level != null) {
+                Component diag = diagnoseBottleneck(level);
+                if (diag != null) {
+                    player.displayClientMessage(diag, false);
+                }
+            }
             if (machineType == MachineType.DEEP_CRUST_DRILL
                     && level != null
                     && level.dimension() != Level.NETHER
-                    && worldPosition.getY() > 16) {
+                    && worldPosition.getY() > 16
+                    && SustainedConfig.isStrictModeDisabledByDefault()) {
                 player.displayClientMessage(
                         Component.translatable("message.sustained_industry.multiblock.depth_hint").withStyle(ChatFormatting.GOLD),
                         false
@@ -369,19 +442,184 @@ public final class HeavyMachineBlockEntity extends BlockEntity {
                     ).withStyle(ChatFormatting.RED),
                     false
             );
-            if (level instanceof ServerLevel serverLevel) {
-                serverLevel.sendParticles(
-                        ParticleTypes.FLAME,
-                        mp.getX() + 0.5, mp.getY() + 0.5, mp.getZ() + 0.5,
-                        16, 0.25, 0.25, 0.25, 0.01
-                );
-                serverLevel.sendParticles(
-                        ParticleTypes.END_ROD,
-                        mp.getX() + 0.5, mp.getY() + 0.5, mp.getZ() + 0.5,
-                        8, 0.15, 0.15, 0.15, 0.02
-                );
+            spawnMissingBlockHighlight(mp);
+        }
+    }
+
+    /**
+     * Spawns a crisp, server-safe 3D particle box & beacon directly at the missing/incorrect block
+     * coordinate so players can visually locate the exact spot without referencing client classes.
+     */
+    private void spawnMissingBlockHighlight(BlockPos mp) {
+        if (!(level instanceof ServerLevel serverLevel)) {
+            return;
+        }
+        double cx = mp.getX() + 0.5;
+        double cy = mp.getY() + 0.5;
+        double cz = mp.getZ() + 0.5;
+
+        // Center bright marker
+        serverLevel.sendParticles(ParticleTypes.FLAME, cx, cy, cz, 14, 0.22, 0.22, 0.22, 0.01);
+        serverLevel.sendParticles(ParticleTypes.END_ROD, cx, cy, cz, 10, 0.18, 0.18, 0.18, 0.02);
+
+        // 8 block corners for clear 3D spatial outline
+        for (int dx = 0; dx <= 1; dx++) {
+            for (int dy = 0; dy <= 1; dy++) {
+                for (int dz = 0; dz <= 1; dz++) {
+                    serverLevel.sendParticles(
+                            ParticleTypes.ELECTRIC_SPARK,
+                            mp.getX() + dx * 0.96 + 0.02,
+                            mp.getY() + dy * 0.96 + 0.02,
+                            mp.getZ() + dz * 0.96 + 0.02,
+                            2, 0.02, 0.02, 0.02, 0.0
+                    );
+                }
             }
         }
+    }
+
+    /**
+     * Identifies the single concrete reason a formed machine is idle, or reports active operation.
+     */
+    @Nullable
+    public Component diagnoseBottleneck(Level lvl) {
+        if (!formed) {
+            return null;
+        }
+        // 1. Strict depth gate on Deep Crust Drill
+        if (machineType == MachineType.DEEP_CRUST_DRILL
+                && !SustainedConfig.isStrictModeDisabledByDefault()
+                && lvl.dimension() != Level.NETHER
+                && worldPosition.getY() > 16) {
+            return Component.translatable("message.sustained_industry.diag.depth_blocked", worldPosition.getY())
+                    .withStyle(ChatFormatting.RED);
+        }
+
+        // 2. Check if a recipe currently matches all inputs
+        IndustrialMachineRecipe matched = findMatchingRecipe(lvl);
+        if (matched != null) {
+            // Check output bottlenecks
+            String outputProblem = diagnoseOutputRoom(matched, lvl);
+            if (outputProblem != null) {
+                return Component.translatable(outputProblem).withStyle(ChatFormatting.YELLOW);
+            }
+            // Check energy bottleneck
+            int feCost = Math.max(0, (int) Math.round(matched.energyPerTick() * SustainedConfig.energyMultiplier()));
+            if (feCost > 0 && energy.getEnergyStored() < feCost) {
+                return Component.translatable(
+                        "message.sustained_industry.diag.low_energy",
+                        energy.getEnergyStored(),
+                        feCost
+                ).withStyle(ChatFormatting.RED);
+            }
+            int pct = activeRecipeDuration > 0 ? Math.min(100, (progressTicks * 100) / activeRecipeDuration) : 0;
+            return Component.translatable("message.sustained_industry.diag.running", pct, feCost)
+                    .withStyle(ChatFormatting.GREEN);
+        }
+
+        // 3. No recipe matches: pinpoint the exact missing fluid or item input from the machine's recipes
+        var recipes = lvl.getRecipeManager().getAllRecipesFor(ModRecipes.typeFor(machineType));
+        if (recipes.isEmpty()) {
+            return null;
+        }
+
+        // Pick the recipe with the fewest missing requirements (most progress toward matching)
+        IndustrialMachineRecipe bestCandidate = recipes.get(0).value();
+        int bestMissingScore = Integer.MAX_VALUE;
+        for (RecipeHolder<IndustrialMachineRecipe> holder : recipes) {
+            IndustrialMachineRecipe r = holder.value();
+            int missingScore = countMissingRequirements(r);
+            if (missingScore < bestMissingScore) {
+                bestMissingScore = missingScore;
+                bestCandidate = r;
+            }
+        }
+
+        // Check fluid inputs first (most common stall in industrial setups)
+        for (IndustrialMachineRecipe.FluidInput fi : bestCandidate.fluidInputs()) {
+            int haveMb = availableFluidForInput(fi);
+            if (haveMb < fi.amount()) {
+                Component fluidName = resolveFluidInputName(fi);
+                return Component.translatable(
+                        "message.sustained_industry.diag.missing_fluid",
+                        fluidName,
+                        haveMb,
+                        fi.amount()
+                ).withStyle(ChatFormatting.GOLD);
+            }
+        }
+
+        // Check item inputs
+        for (IndustrialMachineRecipe.CountedIngredient ci : bestCandidate.itemInputs()) {
+            long haveCount = availableItemsForIngredient(ci);
+            if (haveCount < ci.count()) {
+                ItemStack[] choices = ci.ingredient().getItems();
+                Component itemName = choices.length > 0
+                        ? choices[0].getHoverName()
+                        : Component.literal("Input Item");
+                return Component.translatable(
+                        "message.sustained_industry.diag.missing_item",
+                        itemName,
+                        haveCount,
+                        ci.count()
+                ).withStyle(ChatFormatting.GOLD);
+            }
+        }
+        return null;
+    }
+
+    private int countMissingRequirements(IndustrialMachineRecipe recipe) {
+        int missing = 0;
+        for (IndustrialMachineRecipe.FluidInput fi : recipe.fluidInputs()) {
+            if (availableFluidForInput(fi) < fi.amount()) {
+                missing++;
+            }
+        }
+        for (IndustrialMachineRecipe.CountedIngredient ci : recipe.itemInputs()) {
+            if (availableItemsForIngredient(ci) < ci.count()) {
+                missing++;
+            }
+        }
+        return missing;
+    }
+
+    private Component resolveFluidInputName(IndustrialMachineRecipe.FluidInput fi) {
+        if (isSulfuricAcidInput(fi)) {
+            return Component.translatable("message.sustained_industry.diag.acid_reagent_name");
+        }
+        FluidStack display = fi.resolveDisplayFluid();
+        return display.isEmpty() ? Component.literal("Fluid") : display.getHoverName();
+    }
+
+    private int availableFluidForInput(IndustrialMachineRecipe.FluidInput fi) {
+        int best = 0;
+        if (isSulfuricAcidInput(fi)) {
+            best = Math.max(best, mekanismSulfuricAcidMb);
+        }
+        if (fluidTypeMatches(fi, inputFluid0.getFluid())) {
+            best = Math.max(best, inputFluid0.getFluidAmount());
+        }
+        if (fluidTypeMatches(fi, inputFluid1.getFluid())) {
+            best = Math.max(best, inputFluid1.getFluidAmount());
+        }
+        return best;
+    }
+
+    private boolean fluidTypeMatches(IndustrialMachineRecipe.FluidInput fi, FluidStack stack) {
+        if (stack.isEmpty()) {
+            return false;
+        }
+        return fi.matches(stack.copyWithAmount(Math.max(stack.getAmount(), fi.amount())));
+    }
+
+    private long availableItemsForIngredient(IndustrialMachineRecipe.CountedIngredient ci) {
+        long matched = 0L;
+        for (HeapVaultStorage.StoredEntry e : inputItems.snapshotEntries()) {
+            if (ci.ingredient().test(e.key().toStack(1))) {
+                matched += e.count();
+            }
+        }
+        return matched;
     }
 
     private void rebindMembers(List<BlockPos> newBuses, List<BlockPos> newSightGlasses) {
@@ -464,9 +702,6 @@ public final class HeavyMachineBlockEntity extends BlockEntity {
             return;
         }
 
-        // Pull soft Create kinetic power conversion if Create is installed & adjacent
-        CreateCompat.tryHarvestStressEnergy(level, pos, machine.energy);
-
         IndustrialMachineRecipe recipe = machine.findMatchingRecipe(level);
         if (recipe == null || !machine.hasOutputRoom(recipe)) {
             machine.progressTicks = 0;
@@ -531,27 +766,25 @@ public final class HeavyMachineBlockEntity extends BlockEntity {
         return null;
     }
 
+    private boolean isSulfuricAcidInput(IndustrialMachineRecipe.FluidInput fi) {
+        return machineType == MachineType.ACID_LEACHING_COLUMN
+                && fi.tagId().isPresent()
+                && SULFURIC_ACID_TAG.equals(fi.tagId().get());
+    }
+
     private boolean matchesInputs(IndustrialMachineRecipe recipe) {
-        // Check item ingredients against inputItems HeapVaultStorage
         for (IndustrialMachineRecipe.CountedIngredient ci : recipe.itemInputs()) {
-            long matched = 0L;
-            for (HeapVaultStorage.StoredEntry e : inputItems.snapshotEntries()) {
-                if (ci.ingredient().test(e.key().toStack(1))) {
-                    matched += e.count();
-                    if (matched >= ci.count()) {
-                        break;
-                    }
-                }
-            }
-            if (matched < ci.count()) {
+            if (availableItemsForIngredient(ci) < ci.count()) {
                 return false;
             }
         }
-        // Check fluid inputs against inputFluid0 & inputFluid1
+        boolean chemAcidReserved = false;
         boolean tank0Reserved = false;
         boolean tank1Reserved = false;
         for (IndustrialMachineRecipe.FluidInput fi : recipe.fluidInputs()) {
-            if (!tank0Reserved && fi.matches(inputFluid0.getFluid())) {
+            if (!chemAcidReserved && isSulfuricAcidInput(fi) && mekanismSulfuricAcidMb >= fi.amount()) {
+                chemAcidReserved = true;
+            } else if (!tank0Reserved && fi.matches(inputFluid0.getFluid())) {
                 tank0Reserved = true;
             } else if (!tank1Reserved && fi.matches(inputFluid1.getFluid())) {
                 tank1Reserved = true;
@@ -562,21 +795,39 @@ public final class HeavyMachineBlockEntity extends BlockEntity {
         return true;
     }
 
-    private boolean hasOutputRoom(IndustrialMachineRecipe recipe) {
+    public boolean hasOutputRoom(IndustrialMachineRecipe recipe) {
+        return diagnoseOutputRoom(recipe, level) == null;
+    }
+
+    @Nullable
+    private String diagnoseOutputRoom(IndustrialMachineRecipe recipe, @Nullable Level lvl) {
+        boolean inNether = lvl != null && lvl.dimension() == Level.NETHER;
         long estimatedItems = 0L;
+        Set<ItemKey> newOutputTypes = new HashSet<>();
+
         for (ChanceOutput co : recipe.itemOutputs()) {
+            if (co.netherOnly() && !inNether) {
+                continue;
+            }
             estimatedItems += Math.max(1L, Math.round(co.count() * SustainedConfig.yieldMultiplier()));
+            ItemKey outKey = ItemKey.of(co.resolveItem());
+            if (outputItems.getCount(outKey) == 0L) {
+                newOutputTypes.add(outKey);
+            }
         }
         if ((outputItems.capacity() - outputItems.totalCount()) < estimatedItems) {
-            return false;
+            return "message.sustained_industry.diag.output_items_full";
+        }
+        if (outputItems.uniqueTypeCount() + newOutputTypes.size() > outputItems.maxUniqueTypes()) {
+            return "message.sustained_industry.diag.output_types_full";
         }
         for (IndustrialMachineRecipe.FluidOutput fo : recipe.fluidOutputs()) {
             FluidStack out = fo.toFluidStack();
             if (!out.isEmpty() && outputFluid.fill(out, IFluidHandler.FluidAction.SIMULATE) < out.getAmount()) {
-                return false;
+                return "message.sustained_industry.diag.output_fluid_full";
             }
         }
-        return true;
+        return null;
     }
 
     private void completeRecipe(Level level, IndustrialMachineRecipe recipe) {
@@ -594,11 +845,15 @@ public final class HeavyMachineBlockEntity extends BlockEntity {
             }
         }
 
-        // 2. Consume fluid inputs
+        // 2. Consume fluid / chemical acid inputs
+        boolean chemAcidUsed = false;
         boolean tank0Used = false;
         boolean tank1Used = false;
         for (IndustrialMachineRecipe.FluidInput fi : recipe.fluidInputs()) {
-            if (!tank0Used && fi.matches(inputFluid0.getFluid())) {
+            if (!chemAcidUsed && isSulfuricAcidInput(fi) && mekanismSulfuricAcidMb >= fi.amount()) {
+                mekanismSulfuricAcidMb -= fi.amount();
+                chemAcidUsed = true;
+            } else if (!tank0Used && fi.matches(inputFluid0.getFluid())) {
                 inputFluid0.drain(fi.amount(), IFluidHandler.FluidAction.EXECUTE);
                 tank0Used = true;
             } else if (!tank1Used && fi.matches(inputFluid1.getFluid())) {
@@ -648,6 +903,7 @@ public final class HeavyMachineBlockEntity extends BlockEntity {
         tag.put("InputFluid0", inputFluid0.writeToNBT(registries, new CompoundTag()));
         tag.put("InputFluid1", inputFluid1.writeToNBT(registries, new CompoundTag()));
         tag.put("OutputFluid", outputFluid.writeToNBT(registries, new CompoundTag()));
+        tag.putInt("MekSulfuricAcidMb", mekanismSulfuricAcidMb);
         tag.putInt("Energy", energy.getEnergyStored());
         tag.putInt("Progress", progressTicks);
         tag.putBoolean("Formed", formed);
@@ -671,11 +927,10 @@ public final class HeavyMachineBlockEntity extends BlockEntity {
         if (tag.contains("OutputFluid")) {
             outputFluid.readFromNBT(registries, tag.getCompound("OutputFluid"));
         }
-        int storedFe = tag.getInt("Energy");
-        if (storedFe > 0) {
-            energy.receiveEnergy(storedFe, false);
-        }
+        mekanismSulfuricAcidMb = Math.max(0, Math.min(getMekanismSulfuricAcidCapacity(), tag.getInt("MekSulfuricAcidMb")));
+        energy.setEnergyStored(tag.getInt("Energy"));
         progressTicks = tag.getInt("Progress");
         formed = tag.getBoolean("Formed");
+        validationCooldown = 0;
     }
 }

@@ -1,5 +1,6 @@
 package com.dwwlsm.sustainedindustry.api;
 
+import com.dwwlsm.sustainedindustry.registry.ModDataComponents;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
@@ -97,11 +98,21 @@ public final class ItemKey {
             return true;
         }
         BundleContents bundle = stack.get(DataComponents.BUNDLE_CONTENTS);
-        return bundle != null && !bundle.isEmpty();
+        if (bundle != null && !bundle.isEmpty()) {
+            return true;
+        }
+        if (ModDataComponents.VAULT_CONTENTS.isBound()) {
+            VaultContentsData vaultData = stack.get(ModDataComponents.VAULT_CONTENTS.get());
+            if (vaultData != null && !vaultData.isEmpty()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
-     * Checks whether this ItemKey's patch carries {@code CONTAINER} or {@code BUNDLE_CONTENTS}.
+     * Checks whether this ItemKey's patch carries {@code CONTAINER}, {@code BUNDLE_CONTENTS},
+     * or non-empty boxed {@code VAULT_CONTENTS}.
      */
     public boolean isContainerBomb() {
         return hasForbiddenContainerPatch(this.patch);
@@ -113,7 +124,16 @@ public final class ItemKey {
             return true;
         }
         Optional<? extends BundleContents> bundle = patch.get(DataComponents.BUNDLE_CONTENTS);
-        return bundle != null && bundle.isPresent();
+        if (bundle != null && bundle.isPresent()) {
+            return true;
+        }
+        if (ModDataComponents.VAULT_CONTENTS.isBound()) {
+            Optional<? extends VaultContentsData> vaultData = patch.get(ModDataComponents.VAULT_CONTENTS.get());
+            if (vaultData != null && vaultData.isPresent() && !vaultData.get().isEmpty()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public Holder<Item> itemHolder() {

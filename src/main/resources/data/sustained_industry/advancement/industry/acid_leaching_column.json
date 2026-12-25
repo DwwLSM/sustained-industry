@@ -1,0 +1,30 @@
+{
+  "display": {
+    "icon": {
+      "id": "sustained_industry:acid_leaching_column"
+    },
+    "title": {
+      "translate": "advancement.sustained_industry.acid_leaching_column.title"
+    },
+    "description": {
+      "translate": "advancement.sustained_industry.acid_leaching_column.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_acid_column": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "sustained_industry:acid_leaching_column"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "sustained_industry:industry/froth_flotation_cell"
+}

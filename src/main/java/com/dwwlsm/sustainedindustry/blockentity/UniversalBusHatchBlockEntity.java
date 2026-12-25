@@ -139,21 +139,40 @@ public final class UniversalBusHatchBlockEntity extends BlockEntity {
                 }
             }
 
-            // 2. Batch push output fluids to adjacent IFluidHandler
-            FluidStack availFluid = outFluid.drain(4000, IFluidHandler.FluidAction.SIMULATE);
-            if (!availFluid.isEmpty()) {
-                IFluidHandler targetFluid = level.getCapability(Capabilities.FluidHandler.BLOCK, neighborPos, dir.getOpposite());
-                if (targetFluid != null) {
-                    int accepted = targetFluid.fill(availFluid, IFluidHandler.FluidAction.SIMULATE);
-                    if (accepted > 0) {
-                        FluidStack drained = outFluid.drain(accepted, IFluidHandler.FluidAction.EXECUTE);
-                        if (!drained.isEmpty()) {
-                            targetFluid.fill(drained, IFluidHandler.FluidAction.EXECUTE);
-                        }
-                    }
-                }
+            // 2. Batch push output fluids to adjacent IFluidHandler (simulate -> drain -> fill with rollback)
+            IFluidHandler targetFluid = level.getCapability(Capabilities.FluidHandler.BLOCK, neighborPos, dir.getOpposite());
+            if (targetFluid != null) {
+                transferFluidSafely(outFluid, targetFluid, 4000);
             }
         }
+    }
+
+    /**
+     * Lossless fluid push helper: simulates target acceptance first, drains exact accepted amount,
+     * executes fill, and immediately refunds any unaccepted remainder back into {@code source}.
+     */
+    public static int transferFluidSafely(IFluidHandler source, IFluidHandler target, int maxAmount) {
+        if (source == null || target == null || maxAmount <= 0) {
+            return 0;
+        }
+        FluidStack available = source.drain(maxAmount, IFluidHandler.FluidAction.SIMULATE);
+        if (available.isEmpty()) {
+            return 0;
+        }
+        int accepted = target.fill(available, IFluidHandler.FluidAction.SIMULATE);
+        if (accepted <= 0) {
+            return 0;
+        }
+        FluidStack drained = source.drain(accepted, IFluidHandler.FluidAction.EXECUTE);
+        if (drained.isEmpty()) {
+            return 0;
+        }
+        int filled = target.fill(drained, IFluidHandler.FluidAction.EXECUTE);
+        int remainder = drained.getAmount() - filled;
+        if (remainder > 0) {
+            source.fill(drained.copyWithAmount(remainder), IFluidHandler.FluidAction.EXECUTE);
+        }
+        return filled;
     }
 
     public Component buildStatusMessage() {

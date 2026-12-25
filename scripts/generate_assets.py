@@ -940,15 +940,22 @@ def gen_loot_tables() -> None:
         "industrial_sight_glass",
     ]
     for b in blocks:
+        entry: dict = {
+            "type": "minecraft:item",
+            "name": f"{MOD_ID}:{b}",
+        }
+        if b in ("stack_vault", "heap_vault"):
+            entry["functions"] = [{
+                "function": "minecraft:copy_components",
+                "source": "block_entity",
+                "include": [f"{MOD_ID}:vault_contents"],
+            }]
         write_json(lt_dir / f"{b}.json", {
             "type": "minecraft:block",
             "pools": [{
                 "rolls": 1.0,
                 "bonus_rolls": 0.0,
-                "entries": [{
-                    "type": "minecraft:item",
-                    "name": f"{MOD_ID}:{b}",
-                }],
+                "entries": [entry],
                 "conditions": [{
                     "condition": "minecraft:survives_explosion",
                 }],

@@ -1,0 +1,30 @@
+{
+  "display": {
+    "icon": {
+      "id": "sustained_industry:froth_flotation_cell"
+    },
+    "title": {
+      "translate": "advancement.sustained_industry.froth_flotation_cell.title"
+    },
+    "description": {
+      "translate": "advancement.sustained_industry.froth_flotation_cell.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_flotation": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "sustained_industry:froth_flotation_cell"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "sustained_industry:industry/deep_crust_drill"
+}

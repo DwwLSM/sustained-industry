@@ -1,106 +1,144 @@
-# 可持续发展（Sustained Industry）
+[English](README.md) | [繁體中文（香港）](README.zh-HK.md) | [简体中文](README.zh-CN.md)
 
-> **Minecraft 1.21.1 · NeoForge · Java 21**
-> 一款面向中后期超大型重工业工厂的**严格只加不改（Strict Additive）**可持续矿产产线与 **$O(1)$ CPU 友好型大宗物流**扩展模组；独立可运行，软依赖无缝联动 **Create（机械动力）**、**Mekanism（通用机械）** 与 **JEI**。
+# Sustained Industry (`sustained_industry`) — v0.1.0 (Prerelease)
 
----
+> **Strict-additive sustainable heavy industry & $O(1)$ CPU-friendly bulk logistics for Minecraft `1.21.1` (NeoForge) — standalone playable, seamlessly soft-integrated with Create, Mekanism, and JEI.**
 
-## 核心特性亮点
-
-1. **严格只加不改（Strict Additive Contract）**
-   - 绝不覆盖、修改或删除原版、Create、Mekanism 的任何既有配方、战利品表与村民交易。
-   - 所有新增工艺注册在 `sustained_industry:` 命名空间下，通过 NeoForge 通用标签（`c:raw_materials/*`、`c:dusts/*`、`c:sulfuric_acid` 等）自动产出对应模组的原矿/粗矿，直通 Mekanism 5 倍产线与 Create 粉碎轮。
-2. **贴近现实地质与化工逻辑的全资源可持续闭环**
-   - 从 **深层热液钻井塔（3×3×7）** 抽取多金属热液矿浆 → **工业泡沫浮选槽（3×3×3）** 分离铜、锌、锡、铅、锇、铁、金粗矿与尾矿砂 → **逆流酸浸塔（3×3×6）** 提铀并 65% 回收稀酸 → **水热风化釜（3×3×3）** 将石膏废砂还原为黏土并合成红石/荧石/青金石/绿宝石 → **HPHT 高温高压压机（3×3×4）** 将高纯压缩石墨结晶为钻石。
-   - 零“单方块印钞机”、零副产垃圾死循环：每一个中间产物和废料都有清晰闭环去向。
-3. **$O(1)$ 零卡顿超大型工业仓储与物流**
-   - **栈式保险库（Stack Vault）**：游程压缩 LIFO 栈（`ArrayDeque<StackEntry>`），`1×1×1` 起自动合并至 `3×3×16`，专治钻井塔与粉碎轮爆量粗矿吞吐。
-   - **堆式保险库（Heap Vault）**：`Object2LongOpenHashMap` + 惰性优先堆，支持 `OFF`（直取）/ `MAX`（优先泄洪防堵）/ `MIN`（优先补货最紧缺项）三档模式。
-   - **2 槽位虚拟接口**：对外向原版/Create/Mekanism 仅暴露 2 个槽位，彻底终结上千槽位线性遍历导致的 MSPT 暴涨。
-   - **64 原子溜槽（64-Chute）**：每次 64 / 512 原子批量传输，同模组走 `stateVersion` 版本号对比休眠（闲置近 0 ns），接外部容器采用 `1→2→4→8→20 ticks` 指数退避。
-   - **散装料包托盘（Bulk Pallet）**：将 64 / 512 个同类散料压成 1 个钢带托盘，使 Create 传送带、机械臂与列车货车实体和交互开销骤降 64~512 倍。
-4. **极高可读性与零猜谜体验**
-   - 全部 22 个方块/物品/流体均配齐中英双语、游戏内按住 `Shift` 详细规格提示、多方块控制器右键**精确缺失方块坐标与火焰粒子定位**，以及完整的 **JEI** 五大机器配方分类。
+[![Minecraft](https://img.shields.io/badge/Minecraft-1.21.1-62B47A?style=flat-square)](#requirements--installation)
+[![Loader](https://img.shields.io/badge/NeoForge-21.1.84+-E07A38?style=flat-square)](#requirements--installation)
+[![Java](https://img.shields.io/badge/Java-21%2B%20(JDK%2025%20ready)-5382A1?style=flat-square)](#requirements--installation)
+[![Contract](https://img.shields.io/badge/Strict%20Additive-Zero%20Overrides-3FA99C?style=flat-square)](#core-philosophy)
 
 ---
 
-## 工厂全流程架构总图
+## Navigation
+
+- 📖 **[Complete Player Guide (`docs/en/PLAYER_GUIDE.md`)](docs/en/PLAYER_GUIDE.md)** — Walkthrough, 3 copy-paste factory combos, layered multiblock blueprints, item-by-item encyclopedia & FAQ
+- 📋 **[Full Recipe & Yield Reference (`docs/en/RECIPES.md`)](docs/en/RECIPES.md)** — Visual crafting grids, heavy machine recipe cards, probabilities & closed-loop math
+- 📜 **[Changelog (`CHANGELOG.md`)](CHANGELOG.md)** | ⚖️ **[License (`LICENSE`)](LICENSE)**
+
+---
+
+## Core Philosophy
+
+1. **Strict Additive Contract:** Never modifies, overrides, or deletes any vanilla, Create, or Mekanism recipe, loot table, or villager trade. All new content lives strictly under `sustained_industry:` and connects via standard NeoForge common tags (`c:raw_materials/*`, `c:dusts/*`, `c:ingots/*`, `c:sulfuric_acid`) and capabilities.
+2. **$O(1)$ CPU-Friendly Bulk Logistics:** Large factories lag because of $O(N)$ thousand-slot array scans, per-tick pipe polling, and hundreds of loose item entities on belts. Sustained Industry solves this at the data-structure level:
+   - **Stack Vault = Minehead Dump Buffer Well:** Run-length compressed LIFO stack (`ArrayDeque`) with zero slot scanning — just pour surges of raw ore in and pop from the top in $O(1)$.
+   - **Heap Vault = Clog-Proof Smart Factory Hub:** Hash-indexed storage (`Object2LongOpenHashMap`) + lazy priority queue: switch to `MAX` to automatically drain whichever byproduct is piling up (stopping factory jams), or `MIN` to prioritize your scarcest reagent.
+   - **2-Slot Virtual `IItemHandler`:** Both vaults expose only **2 virtual slots** to vanilla/Create/Mekanism automation instead of thousands.
+   - **64-Chute = Batch Sleep Pipe:** Moves 64 or 512 items atomically, sleeps at near-0 ns via `stateVersion` between mod containers, and backs off `1→2→4→8→20 ticks` on external chests.
+   - **Bulk Pallet = Industrial Shipping Container:** Packs 64 or 512 identical items into a single slot, cutting Create belt entities and train cargo interactions by **64×–512×**.
+3. **Zero-Alt-Tab In-Game Guidance:** Includes a dedicated Vanilla Advancement Guide Tab (Logistics & Heavy Industry tracks), 3D particle missing-block highlights & exact bottleneck self-diagnosis via the Industrial Calibration Wrench, Shift tooltips, and JEI categories + Info pages.
+
+---
+
+## "I Want Infinite X → What Do I Build?"
+
+| Your Goal | Production Chain to Build | Key Notes |
+| --- | --- | --- |
+| **Infinite Copper / Zinc / Tin / Lead / Osmium / Iron / Gold** | **Hydrothermal Autoclave** *(Drilling Mud)* → **Deep Crust Drill** (`3×3×7`) → **Froth Flotation Cell** (`3×3×3`) | Auto-resolves to Create Raw Zinc & Mekanism Raw Tin/Lead/Osmium when installed (plugs directly into Mekanism 5× ore processing). |
+| **Infinite Raw Uranium** *(+ trace Lead/Osmium)* | **Froth Flotation Cell** *(Silicate Tailings)* → **Counter-Current Acid Leaching Column** (`3×3×6`) | Accepts Mekanism Chemical Sulfuric Acid (dedicated input buffer) OR built-in Weak Acid Filtrate; recovers 65% filtrate automatically. |
+| **Infinite Diamonds** | Coal / Charcoal / Carbon Slag → **Compressed Graphite Block** → **HPHT Diamond Press** (`3×3×4`) | 4 Graphite Blocks + `2,000 FE/t` for 20s → 1 Diamond + 15% recyclable Carbon Slag. |
+| **Infinite Clay / Redstone / Glowstone / Lapis / Emerald** | **Hydrothermal Weathering Autoclave** (`3×3×3`) | Converts Spent Gypsum Sand / Andesite / Tuff into Clay (closing Drilling Mud with zero waste) and synthesizes Redstone, Glowstone, Lapis & Emerald. |
+| **Stop Factory MSPT / FPS Lag** | **Stack Vault** + **Heap Vault (`MAX`/`MIN`)** + **64-Chute** + **Pallet Packer & Bulk Pallet** + **Universal Bus Hatch** | Zero slot scanning, version-based sleep, 20-tick batch settlement, and 64×–512× belt/train entity compression. |
+
+---
+
+## Complete Content Overview
+
+> **Registry Totals (1:1 with code):** **13 placeable blocks** · **3 fluids** · **22 registered items** (13 BlockItems + 6 standalone items/tool + 3 fluid buckets).
+
+### 1. CPU-Friendly Storage & Logistics (6 Components)
+
+| Icon | Name & Registry ID | Role & Plain-Language Analogy | Core Specs & Controls |
+| :---: | --- | --- | --- |
+| <img src="docs/assets/icons/stack_vault.png" width="32" alt="Stack Vault"/> | **Stack Vault**<br>`stack_vault` | **Minehead dump buffer well** — absorbs raw-ore surges in $O(1)$ LIFO | `1×1×1` → auto-merges up to `3×3×16` (`8,192` items/block, max `2,048` runs); lossless migration/boxing on break with Anti-Book-Ban guard |
+| <img src="docs/assets/icons/heap_vault.png" width="32" alt="Heap Vault"/> | **Heap Vault**<br>`heap_vault` | **Clog-proof smart factory hub** — $O(1)$ keyed lookup + priority drain | `1×1×1` → `3×3×16` (`8,192` items/block, `1,024` types); Wrench cycles `OFF` (direct) / `MAX` (drain overflow) / `MIN` (supply scarcest) |
+| <img src="docs/assets/icons/bulk_chute.png" width="32" alt="64-Chute"/> | **64-Chute**<br>`bulk_chute` | **Batch sleep pipe** — atomic bulk transfer with near-0 ns idle cost | 6-way placement; Wrench toggles `64`/`512` batch; right-click with item sets ghost filter (sneak empty hand clears) |
+| <img src="docs/assets/icons/bulk_pallet.png" width="32" alt="Bulk Pallet"/> | **Bulk Pallet**<br>`bulk_pallet` | **Industrial shipping container** — 64 or 512 identical items in 1 slot | Cuts Create belt/train entity & slot traffic 64×–512×; strict anti-nesting guard (rejects pallets, shulkers, filled vaults) |
+| <img src="docs/assets/icons/pallet_packer.png" width="32" alt="Pallet Packer"/> | **Pallet Packer / Unpacker**<br>`pallet_packer` | **Lossless container press** — packs & unpacks Bulk Pallets | `20 FE/t` (also works via redstone pulse or manual right-click without power); Wrench toggles Pack/Unpack, Sneak+Wrench toggles `64`/`512` |
+| <img src="docs/assets/icons/universal_bus_hatch.png" width="32" alt="Universal Bus Hatch"/> | **Universal Bus Hatch**<br>`universal_bus_hatch` | **All-in-one multiblock I/O port** — ends 6-sided pipe spaghetti | Replaces any non-controller casing wall; exposes Bulk Item, Item, Fluid, FE Energy & Mekanism Sulfuric Acid; 20-tick batch settlement with fluid rollback |
+
+### 2. Sustainable Heavy Industry Machines & Structure (5 Machines + 3 Structural Blocks)
+
+| Icon | Name & Registry ID | Footprint | Industrial Role & Baseline Power |
+| :---: | --- | :---: | --- |
+| <img src="docs/assets/icons/deep_crust_drill.png" width="32" alt="Deep Crust Drill"/> | **Deep Crust Hydrothermal Drill**<br>`deep_crust_drill` | `3×3×7` | Pumps `1,000 mB` Polymetallic Slurry + `4` Cobblestone from `2,000 mB` Drilling Mud (`400 FE/t`, `5.0s`); 100% yield at `Y ≤ 16` or Nether (+ `0.8%` Ancient Debris in Nether) |
+| <img src="docs/assets/icons/froth_flotation_cell.png" width="32" alt="Froth Flotation Cell"/> | **Industrial Froth Flotation Cell**<br>`froth_flotation_cell` | `3×3×3` | Separates Copper, Zinc, Tin, Lead, Osmium, Iron & Gold raw ores + `2` Silicate Tailings from Slurry + Water + Charcoal (`250 FE/t`, `4.0s`) |
+| <img src="docs/assets/icons/acid_leaching_column.png" width="32" alt="Acid Leaching Column"/> | **Counter-Current Acid Leaching Column**<br>`acid_leaching_column` | `3×3×6` | Leaches Raw Uranium + trace Lead/Osmium + `12` Spent Gypsum Sand + `325 mB` Weak Acid Filtrate from `16` Tailings/Tuff + `500 mB` Acid (`600 FE/t`, `6.0s`) |
+| <img src="docs/assets/icons/hpht_press.png" width="32" alt="HPHT Press"/> | **HPHT Diamond Press**<br>`hpht_press` | `3×3×4` | Crystallizes `4` Compressed Graphite Blocks into `1` Diamond + `15%` Carbon Slag (`2,000 FE/t`, `20.0s`) |
+| <img src="docs/assets/icons/hydrothermal_autoclave.png" width="32" alt="Hydrothermal Autoclave"/> | **Hydrothermal Weathering Autoclave**<br>`hydrothermal_autoclave` | `3×3×3` | Synthesizes Clay (from Gypsum Sand/Andesite/Tuff), Redstone, Glowstone, Lapis, Emerald, Drilling Mud & Weak Acid Filtrate (`150–1,200 FE/t`) |
+| <img src="docs/assets/icons/riveted_steel_casing.png" width="32" alt="Riveted Steel Casing"/> | **Riveted Steel Casing**<br>`riveted_steel_casing` | `1×1×1` | Pressure-rated structural wall for all 5 heavy multiblocks (replaceable with Universal Bus Hatches) |
+| <img src="docs/assets/icons/industrial_steel_frame.png" width="32" alt="Industrial Steel Frame"/> | **Industrial Steel Frame**<br>`industrial_steel_frame` | `1×1×1` | Open truss derrick & gantry frame for the Deep Crust Drill and HPHT Diamond Press |
+| <img src="docs/assets/icons/industrial_sight_glass.png" width="32" alt="Industrial Sight Glass"/> | **Industrial Sight Glass**<br>`industrial_sight_glass` | `1×1×1` | Reinforced process window displaying coarse `0–4` progress tiers with zero network spam |
+
+### 3. Minimal Intermediates, Fluids & Tool (8 Entries)
+
+| Icon | Name & Registry ID | Type | Closed-Loop Purpose |
+| :---: | --- | :---: | --- |
+| <img src="docs/assets/icons/drilling_mud_bucket.png" width="32" alt="Drilling Mud"/> | **High-Pressure Drilling Mud**<br>`drilling_mud` / `drilling_mud_bucket` | Fluid + Bucket | Water + Clay + Sand; fed into Deep Crust Drill |
+| <img src="docs/assets/icons/polymetallic_slurry_bucket.png" width="32" alt="Polymetallic Slurry"/> | **Polymetallic Hydrothermal Slurry**<br>`polymetallic_slurry` / `polymetallic_slurry_bucket` | Fluid + Bucket | Output of Deep Crust Drill; separated in Froth Flotation Cell |
+| <img src="docs/assets/icons/weak_acid_filtrate_bucket.png" width="32" alt="Weak Acid Filtrate"/> | **Weak Acid Filtrate**<br>`weak_acid_filtrate` / `weak_acid_filtrate_bucket` | Fluid + Bucket | 65% recycled acid byproduct of Acid Leaching Column; loops back into leaching or topped up in Autoclave |
+| <img src="docs/assets/icons/silicate_tailings.png" width="32" alt="Silicate Tailings"/> | **Silicate Tailings**<br>`silicate_tailings` | Item | Flotation byproduct (or crafted from Tuff); leached for Uranium |
+| <img src="docs/assets/icons/spent_gypsum_sand.png" width="32" alt="Spent Gypsum Sand"/> | **Spent Gypsum Sand**<br>`spent_gypsum_sand` | Item | Acid leaching byproduct; converted to Clay in Autoclave (closing Drilling Mud) or White Concrete Powder |
+| <img src="docs/assets/icons/compressed_graphite_block.png" width="32" alt="Compressed Graphite Block"/> | **Compressed Graphite Block**<br>`compressed_graphite_block` | Item | Compacted from Coal Blocks, Charcoal, or Carbon Slag; HPHT Diamond feedstock |
+| <img src="docs/assets/icons/carbon_slag.png" width="32" alt="Carbon Slag"/> | **Uncrystallized Carbon Slag**<br>`carbon_slag` | Item | 15% HPHT Press byproduct; re-compressed into Graphite (4→1) or burned as `1,600`-tick fuel |
+| <img src="docs/assets/icons/industrial_wrench.png" width="32" alt="Industrial Wrench"/> | **Industrial Calibration Wrench**<br>`industrial_wrench` | Tool | Right-click unformed controller for 3D missing-block particles, formed controller for bottleneck diagnosis, or toggle Vault/Chute/Packer modes |
+
+---
+
+## Macro Sustainable Production Loop
 
 ```mermaid
 flowchart LR
-    W["水 + 黏土/沙子"] -->|水热风化釜 / 合成| MUD["高压钻井泥浆"]
-    MUD -->|2000 mB + 400 FE/t 或 Create 应力| DRILL["深层热液钻井塔 (3x3x7)"]
-    DRILL -->|1000 mB| SLURRY["多金属热液矿浆"]
-    DRILL --> COBBLE["圆石 / 下界远古残骸"]
-    SLURRY -->|"+ 水 + 木炭"| FLOT["工业泡沫浮选槽 (3x3x3)"]
-    FLOT -->|直通 Mekanism 5倍线| ORES["铜 / 锌 / 锡 / 铅 / 锇 / 铁 / 金粗矿"]
-    FLOT --> TAIL["硅酸盐尾矿砂"]
-    TAIL -->|"+ 硫酸 / 稀酸滤液"| ACID["逆流酸浸塔 (3x3x6)"]
-    ACID --> URAN["粗铀 + 微量铅/锇粉"]
-    ACID -->|65% 循环回收| FILTRATE["稀酸滤液"]
-    FILTRATE --> ACID
-    ACID --> GYPSUM["脱酸石膏废砂"]
-    GYPSUM -->|零废料回流| AUTO["水热风化釜 (3x3x3)"]
-    AUTO --> CLAY["黏土块 → 回流配制钻井泥浆"]
-    AUTO --> NONMETALS["红石 / 荧石 / 青金石 / 绿宝石"]
-    COAL["煤炭 / 木炭 / 碳渣"] --> GRAPH["高纯压缩石墨块"]
-    GRAPH -->|"4块 + 2000 FE/t"| HPHT["HPHT 高温高压压机 (3x3x4)"]
-    HPHT --> DIA["钻石 + 15% 可回炉碳渣"]
-```
-
-```text
-[水 + 黏土] ──▶ 钻井泥浆 ──▶ [深层热液钻井塔 3×3×7] ──▶ 热液矿浆 ──▶ [泡沫浮选槽 3×3×3]
-     ▲                                                                       │
-     │                                                          ┌────────────┴────────────┐
-     │                                                          ▼                         ▼
-  黏土块 ◀── [水热风化釜 3×3×3] ◀── 脱酸石膏废砂 ◀── [逆流酸浸塔 3×3×6] ◀── 硅酸盐尾矿砂   多金属粗矿
-               (兼产红石/荧石/青金石/绿宝石)            │ (65% 稀酸滤液循环)              (铜锌锡铅锇铁金)
-                                                        ▼
-                                                   粗铀 + 铅/锇粉
-
-  [煤炭 / 木炭] ──▶ 高纯压缩石墨块 ──▶ [HPHT 高温高压压机 3×3×4] ──▶ 工业钻石 + 碳渣(回炉循环)
+    Water["Water + Clay + Sand"] --> Autoclave["Hydrothermal Autoclave\n(3x3x3)"]
+    Autoclave -->|"Drilling Mud"| Drill["Deep Crust Drill\n(3x3x7 @ Y<=16 / Nether)"]
+    Drill -->|"Polymetallic Slurry"| Flotation["Froth Flotation Cell\n(3x3x3)"]
+    Drill -->|"Cobblestone + Nether Debris"| StackV["Stack Vault\nO(1) Buffer"]
+    Flotation -->|"Cu/Zn/Sn/Pb/Os/Fe/Au"| HeapV["Heap Vault\n(OFF / MAX / MIN)"]
+    Flotation -->|"Silicate Tailings"| Acid["Acid Leaching Column\n(3x3x6)"]
+    MekAcid["Mekanism Sulfuric Acid\n(Dedicated Buffer)"] -.-> Acid
+    Acid -->|"65% Weak Acid Filtrate"| Acid
+    Acid -->|"Raw Uranium + Trace Dust"| HeapV
+    Acid -->|"Spent Gypsum Sand"| Autoclave
+    Autoclave -->|"Clay / Redstone / Glowstone / Lapis / Emerald"| HeapV
+    Carbon["Coal / Charcoal / Slag"] --> Graphite["Compressed Graphite Block"]
+    Graphite --> HPHT["HPHT Diamond Press\n(3x3x4)"]
+    HPHT -->|"Diamonds"| HeapV
+    HPHT -.->|"15% Carbon Slag"| Carbon
 ```
 
 ---
 
-## 安装与环境要求
+## Configuration (`config/sustained_industry-common.toml`)
 
-| 项目 | 要求 |
-| --- | --- |
-| **Minecraft** | `1.21.1` |
-| **加载器** | NeoForge `21.1.84` 或更高 `21.1.x` 版本 |
-| **Java** | Java `21` |
-| **可选软依赖（推荐）** | **Create**（动力应力直连 & 托盘传送带联动）、**Mekanism**（硫酸化学品管道直连 & 5 倍矿处理）、**JEI**（游戏内按 R/U 查阅全部 5 台机器配方） |
+All 7 server/common balance and logistics knobs in `SustainedConfig.java`:
 
-### 安装步骤
-
-1. 从 [GitHub Releases](https://github.com/DwwLSM/sustained-industry/releases) 下载 `sustained_industry-1.21.1-1.0.0.jar`。
-2. 将 JAR 文件放入 Minecraft 客户端与服务端的 `mods/` 文件夹。
-3. 启动游戏即可游玩；配置文件位于 `config/sustained_industry-common.toml`，可随时微调全局产率、能耗与溜槽批量上限。
-
----
-
-## 玩家文档导航
-
-* 📖 **[完整玩家游玩手册（docs/PLAYER_GUIDE.md）](docs/PLAYER_GUIDE.md)** — 保姆级中文全图鉴：从前期物流到后期全自动闭环、全部 22 项新增内容逐条说明、5 座多方块逐层 ASCII 搭建图纸、扳手操作键位与排错 FAQ。
-* 📋 **[全配方与产率速查表（docs/RECIPES.md）](docs/RECIPES.md)** — 全部工作台合成配方、机器加工输入/输出/概率/耗时/能耗一览表与产线配比参考。
-* 📝 **[更新日志（CHANGELOG.md）](CHANGELOG.md)** — `v1.0.0` 完整变更记录与模组联动说明。
-* ⚖️ **[开源协议（LICENSE）](LICENSE)** — DwwLSM Personal Non-Commercial & No-Claude License。
+| Config Key | Section | Default | Range | Description |
+| --- | --- | :---: | :---: | --- |
+| `yieldMultiplier` | `[production]` | `1.0` | `0.1 – 16.0` | Global multiplier for machine item output yields |
+| `energyMultiplier` | `[production]` | `1.0` | `0.1 – 16.0` | Global multiplier for machine FE/t energy consumption |
+| `strictModeDisabledByDefault` | `[production]` | `true` | `true / false` | When `true`, Deep Crust Drill still works above `Y=16` in Overworld at 75% yield; when `false`, strictly requires `Y ≤ 16` or Nether |
+| `chuteBaseBatchSize` | `[logistics]` | `64` | `1 – 512` | Standard atomic transfer batch size for the 64-Chute |
+| `chuteMaxBatchSize` | `[logistics]` | `512` | `64 – 4096` | Bulk-mode atomic transfer batch size for the 64-Chute (wrench-toggled) |
+| `universalBusIntervalTicks` | `[logistics]` | `20` | `1 – 200` | Output batch settlement interval (ticks) for Universal Bus Hatches (`20` = 1s) |
+| `vaultCapacityPerBlock` | `[logistics]` | `8192` | `64 – 1048576` | Item capacity per Stack/Heap Vault block (`3×3×16` = `144 × 8,192 = 1,179,648` items) |
 
 ---
 
-## 开发者构建与验证
+## Requirements & Installation
 
-```bash
-# 重新生成全部 16x16 程序化像素贴图、模型、BlockState 与战利品表
-python scripts/generate_assets.py
+- **Minecraft:** `1.21.1`
+- **Mod Loader:** NeoForge `21.1.84+`
+- **Java:** `Java 21+` *(fully compatible with Java 25 for building & development; compiles Java 21 bytecode via `options.release = 21`)*
+- **Optional (Recommended):** **Create**, **Mekanism**, **JEI**
+  - *Honest Compatibility Note (`v0.1.0`):* In `v0.1.0`, all powered machines consume standard **Forge Energy (FE)** directly (we intentionally removed free-energy shaft reading). Genuine Stress-Unit (SU)-consuming Create kinetic power input is planned for a future release using Create's official API. Create Raw Zinc output resolution and Bulk Pallet belt/train logistics work seamlessly out of the box.
 
-# 重新生成全部严格只加不改 JSON 配方与标签
-python scripts/generate_recipes.py
+1. Download `sustained_industry-1.21.1-0.1.0.jar` from [GitHub Releases](https://github.com/DwwLSM/sustained-industry/releases).
+2. Drop the `.jar` into your `.minecraft/mods/` folder and launch Minecraft `1.21.1` with NeoForge.
 
-# 运行 6 项资产与配方完整性自动审计
-python scripts/verify_assets.py
+---
 
-# 运行 JUnit 单元测试（含 100,000 次随机模糊守恒测试）并打包 Release JAR
-./gradlew test build
-```
+## License
+
+Licensed under the **DwwLSM Personal Non-Commercial & No-Claude License**. See [`LICENSE`](LICENSE) for full terms.

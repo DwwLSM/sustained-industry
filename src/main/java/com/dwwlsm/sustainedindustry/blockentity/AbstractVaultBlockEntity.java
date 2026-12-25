@@ -2,19 +2,21 @@ package com.dwwlsm.sustainedindustry.blockentity;
 
 import com.dwwlsm.sustainedindustry.SustainedConfig;
 import com.dwwlsm.sustainedindustry.api.IBulkItemHandler;
+import com.dwwlsm.sustainedindustry.api.VaultContentsData;
+import com.dwwlsm.sustainedindustry.registry.ModDataComponents;
 import com.dwwlsm.sustainedindustry.storage.VaultItemHandlerAdapter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.LongTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.world.Containers;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.IItemHandler;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -24,14 +26,17 @@ import java.util.List;
  *   Shared multiblock controller/proxy base for {@link StackVaultBlockEntity} and
  *   {@link HeapVaultBlockEntity}. Forwards all {@link IBulkItemHandler} and 2-slot
  *   {@link IItemHandler} capabilities from any shell block directly to the cuboid controller,
- *   and enforces zero-spam visual synchronization (only updating BlockState on coarse fill-level
- *   or mode transitions).
+ *   enforces zero-spam visual synchronization (only updating BlockState on coarse fill-level
+ *   or mode transitions), and integrates with Minecraft 1.21.1 implicit DataComponents for
+ *   unified, dupe-free, zero-loss loot-table boxing and placement restoration.
  *
  * Invariants:
  *   - If {@code controllerPos.equals(worldPosition)}, this entity is the active controller.
  *   - Proxy blocks never hold independent items once linked to a valid controller.
  *   - {@code onStorageChanged()} calls {@code setChanged()} without triggering full
  *     {@code sendBlockUpdated} packets.
+ *   - Item drops are handled exclusively via the block loot table's {@code copy_components}
+ *     path; {@code onRemove} never spawns duplicate BlockItems or truncates item stacks.
  *
  * Boundaries:
  *   - Capability lookups validate {@code level.isLoaded(controllerPos)} to avoid chunk-loading leaks.
@@ -45,6 +50,10 @@ public abstract class AbstractVaultBlockEntity extends BlockEntity {
     protected BlockPos controllerPos;
     protected final List<BlockPos> memberPositions = new ArrayList<>();
     protected int lastVisualFillLevel = -1;
+
+    @Nullable
+    protected VaultContentsData pendingDropContents;
+    protected boolean breakHandled = false;
 
     protected AbstractVaultBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -60,11 +69,15 @@ public abstract class AbstractVaultBlockEntity extends BlockEntity {
         return controllerPos;
     }
 
+    public List<BlockPos> getMemberPositions() {
+        return List.copyOf(memberPositions);
+    }
+
     public int getVolume() {
         return Math.max(1, memberPositions.size());
     }
 
-    protected AbstractVaultBlockEntity resolveController() {
+    public AbstractVaultBlockEntity resolveController() {
         if (isController() || level == null || !level.isLoaded(controllerPos)) {
             return this;
         }
@@ -82,6 +95,24 @@ public abstract class AbstractVaultBlockEntity extends BlockEntity {
     protected abstract void setLocalCapacity(long capacity);
 
     protected abstract void applyVisualStateToBlock(BlockPos pos, int fillLevel);
+
+    @Nullable
+    public abstract VaultContentsData snapshotContentsData();
+
+    public abstract void restoreContentsData(VaultContentsData data);
+
+    public void setPendingDropContents(@Nullable VaultContentsData data) {
+        this.pendingDropContents = (data != null && !data.isEmpty()) ? data : null;
+    }
+
+    @Nullable
+    public VaultContentsData getPendingDropContents() {
+        return pendingDropContents;
+    }
+
+    public void markBreakHandled() {
+        this.breakHandled = true;
+    }
 
     public IBulkItemHandler getBulkHandler() {
         return resolveController().getLocalBulkHandler();
@@ -111,7 +142,8 @@ public abstract class AbstractVaultBlockEntity extends BlockEntity {
         this.controllerPos = this.worldPosition;
         this.memberPositions.clear();
         this.memberPositions.add(this.worldPosition);
-        setLocalCapacity(standaloneCapacity);
+        long effectiveCap = Math.max(standaloneCapacity, getLocalBulkHandler().totalCount());
+        setLocalCapacity(effectiveCap);
         setChanged();
         syncVisualStateToMembers();
     }
@@ -147,25 +179,32 @@ public abstract class AbstractVaultBlockEntity extends BlockEntity {
         }
     }
 
-    /**
-     * Safely drops stored items when a controller is broken without a surviving neighbor,
-     * capping total entity spawns to avoid server entity-explosion lag.
-     */
-    protected void dropItemStackCapped(ItemStack proto, long count) {
-        if (level == null || level.isClientSide || count <= 0L) {
+    @Override
+    protected void collectImplicitComponents(DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        if (!ModDataComponents.VAULT_CONTENTS.isBound()) {
             return;
         }
-        int maxStack = Math.max(1, proto.getMaxStackSize());
-        long remaining = Math.min(count, maxStack * 64L);
-        while (remaining > 0L) {
-            int chunk = (int) Math.min(remaining, maxStack);
-            ItemStack drop = proto.copyWithCount(chunk);
-            Containers.dropItemStack(level, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, drop);
-            remaining -= chunk;
+        VaultContentsData toAttach = breakHandled
+                ? pendingDropContents
+                : (isController() ? snapshotContentsData() : null);
+        if (toAttach != null && !toAttach.isEmpty()) {
+            components.set(ModDataComponents.VAULT_CONTENTS.get(), toAttach);
         }
     }
 
-    public abstract void dropContentsOnBreak();
+    @Override
+    protected void applyImplicitComponents(DataComponentInput componentInput) {
+        super.applyImplicitComponents(componentInput);
+        if (!ModDataComponents.VAULT_CONTENTS.isBound()) {
+            return;
+        }
+        VaultContentsData data = componentInput.get(ModDataComponents.VAULT_CONTENTS.get());
+        if (data != null && !data.isEmpty()) {
+            restoreContentsData(data);
+            setChanged();
+        }
+    }
 
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {

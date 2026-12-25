@@ -1,5 +1,6 @@
 package com.dwwlsm.sustainedindustry.api;
 
+import com.dwwlsm.sustainedindustry.item.BulkPalletItem;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -46,8 +47,11 @@ public record PalletData(ItemKey key, int count) {
         if (count < 1 || count > MAX_PALLET_COUNT) {
             throw new IllegalArgumentException("Pallet count must be in [1, " + MAX_PALLET_COUNT + "], got " + count);
         }
+        if (key.item() instanceof BulkPalletItem) {
+            throw new IllegalArgumentException("Bulk Pallets cannot be nested inside another Bulk Pallet");
+        }
         if (key.isContainerBomb()) {
-            throw new IllegalArgumentException("Container items cannot be packed into a Bulk Pallet");
+            throw new IllegalArgumentException("Container or non-empty Vault items cannot be packed into a Bulk Pallet");
         }
     }
 }

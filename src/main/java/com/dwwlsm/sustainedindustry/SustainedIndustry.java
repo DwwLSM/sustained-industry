@@ -8,12 +8,14 @@ import com.dwwlsm.sustainedindustry.registry.ModDataComponents;
 import com.dwwlsm.sustainedindustry.registry.ModFluids;
 import com.dwwlsm.sustainedindustry.registry.ModItems;
 import com.dwwlsm.sustainedindustry.registry.ModRecipes;
+import com.dwwlsm.sustainedindustry.storage.VaultBreakGuard;
 import com.mojang.logging.LogUtils;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
 
 /**
@@ -53,6 +55,7 @@ public final class SustainedIndustry {
         ModCreativeTabs.CREATIVE_TABS.register(modEventBus);
 
         modEventBus.addListener(ModCapabilities::registerCapabilities);
+        NeoForge.EVENT_BUS.addListener(VaultBreakGuard::onBlockBreak);
         modContainer.registerConfig(ModConfig.Type.COMMON, SustainedConfig.SPEC);
 
         LOGGER.info("Sustained Industry initialized (strict additive heavy industry & O(1) bulk logistics).");

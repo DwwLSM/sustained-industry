@@ -1,8 +1,10 @@
 package com.dwwlsm.sustainedindustry.blockentity;
 
 import com.dwwlsm.sustainedindustry.SustainedConfig;
+import com.dwwlsm.sustainedindustry.api.HeapOutputMode;
 import com.dwwlsm.sustainedindustry.api.IBulkItemHandler;
 import com.dwwlsm.sustainedindustry.api.ItemKey;
+import com.dwwlsm.sustainedindustry.api.VaultContentsData;
 import com.dwwlsm.sustainedindustry.block.StackVaultBlock;
 import com.dwwlsm.sustainedindustry.registry.ModBlockEntities;
 import com.dwwlsm.sustainedindustry.storage.StackVaultStorage;
@@ -12,11 +14,16 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Purpose:
  *   BlockEntity backing the Stack Vault multiblock, wrapping {@link StackVaultStorage} with
- *   O(1) LIFO run-length storage and coarse 0..4 fill-level BlockState visualization.
+ *   O(1) LIFO run-length storage, coarse 0..4 fill-level BlockState visualization, and lossless
+ *   DataComponent boxing/restoration via {@link VaultContentsData}.
  *
  * Invariants:
  *   - Only the canonical controller stores active runs; proxy blocks forward all capability calls.
@@ -64,6 +71,33 @@ public final class StackVaultBlockEntity extends AbstractVaultBlockEntity {
     }
 
     @Override
+    @Nullable
+    public VaultContentsData snapshotContentsData() {
+        if (storage.isEmpty()) {
+            return null;
+        }
+        List<VaultContentsData.VaultEntry> entries = new ArrayList<>(storage.runCount());
+        for (StackVaultStorage.StackEntry run : storage.snapshotRuns()) {
+            if (run.count > 0L) {
+                entries.add(new VaultContentsData.VaultEntry(run.key, run.count));
+            }
+        }
+        return entries.isEmpty() ? null : new VaultContentsData(true, HeapOutputMode.OFF, entries);
+    }
+
+    @Override
+    public void restoreContentsData(VaultContentsData data) {
+        if (data == null || data.isEmpty()) {
+            return;
+        }
+        long requiredCap = Math.max(storage.capacity(), data.totalCount());
+        storage.setCapacity(requiredCap);
+        for (VaultContentsData.VaultEntry entry : data.entries()) {
+            storage.insertBulk(entry.key(), entry.count(), false);
+        }
+    }
+
+    @Override
     protected void applyVisualStateToBlock(BlockPos pos, int fillLevel) {
         if (level == null) {
             return;
@@ -86,16 +120,6 @@ public final class StackVaultBlockEntity extends AbstractVaultBlockEntity {
                 "message.sustained_industry.vault.stack_status",
                 s.totalCount(), s.capacity(), pct, s.runCount(), ctrl.getVolume(), topText
         );
-    }
-
-    @Override
-    public void dropContentsOnBreak() {
-        if (!isController() || storage.isEmpty()) {
-            return;
-        }
-        for (StackVaultStorage.StackEntry entry : storage.drainAll()) {
-            dropItemStackCapped(entry.key.toStack(1), entry.count);
-        }
     }
 
     @Override

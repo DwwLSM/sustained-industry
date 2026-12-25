@@ -1,10 +1,13 @@
 package com.dwwlsm.sustainedindustry.block;
 
 import com.dwwlsm.sustainedindustry.blockentity.StackVaultBlockEntity;
+import com.dwwlsm.sustainedindustry.item.VaultBlockItem;
 import com.dwwlsm.sustainedindustry.storage.VaultMultiblockHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
@@ -18,17 +21,19 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Purpose:
  *   Stack Vault multiblock component block. Works immediately as a 1×1×1 block and auto-merges
- *   with adjacent Stack Vaults into cuboids up to 3×3×16 with coarse 0..4 amber fill-level rendering.
+ *   with adjacent Stack Vaults into cuboids up to 3×3×16 with coarse 0..4 amber fill-level rendering,
+ *   preflight merge guards, lossless break-first migration, and unified loot-table component boxing.
  *
  * Invariants:
  *   - {@link #FILL_LEVEL} is always in {@code 0..4}.
- *   - Placement and removal trigger {@link VaultMultiblockHelper#reformAround} on the server.
+ *   - Placement merges ONLY after {@code applyImplicitComponents} restores any boxed inventory.
+ *   - Removal migrates inventory to survivors FIRST and never spawns duplicate drop items.
  *
  * Boundaries:
  *   - No GUI needed; right-click displays live capacity, run count, volume, and top item in chat.
  *
  * Side Effects:
- *   - Reforms neighboring cuboid vaults on placement/removal and drops remaining items if broken empty-of-neighbors.
+ *   - Reforms neighboring cuboid vaults on placement/removal via {@link VaultMultiblockHelper}.
  */
 public final class StackVaultBlock extends Block implements EntityBlock {
 
@@ -52,19 +57,23 @@ public final class StackVaultBlock extends Block implements EntityBlock {
     @Override
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
         super.onPlace(state, level, pos, oldState, movedByPiston);
-        if (!level.isClientSide && oldState.getBlock() != this) {
-            VaultMultiblockHelper.reformAround(level, pos, StackVaultBlockEntity.class, null);
+        if (!level.isClientSide && oldState.getBlock() != this && !VaultBlockItem.isPlacingFromItem()) {
+            VaultMultiblockHelper.tryMergeOnPlace(level, pos, StackVaultBlockEntity.class, null);
+        }
+    }
+
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (!level.isClientSide) {
+            VaultMultiblockHelper.tryMergeOnPlace(level, pos, StackVaultBlockEntity.class, placer);
         }
     }
 
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!level.isClientSide && newState.getBlock() != this) {
-            BlockEntity be = level.getBlockEntity(pos);
-            if (be instanceof StackVaultBlockEntity sv) {
-                sv.dropContentsOnBreak();
-            }
-            VaultMultiblockHelper.reformAround(level, pos, StackVaultBlockEntity.class, pos);
+            VaultMultiblockHelper.handleVaultBreak(level, pos, StackVaultBlockEntity.class);
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }

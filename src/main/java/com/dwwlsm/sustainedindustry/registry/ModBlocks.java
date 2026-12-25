@@ -45,12 +45,21 @@ public final class ModBlocks {
                 .requiresCorrectToolForDrops();
     }
 
+    private static BlockBehaviour.Properties vaultMetalProps() {
+        // Like vanilla Shulker Boxes, vaults omit requiresCorrectToolForDrops() so accidental hand-breaking
+        // still triggers the unified copy_components loot table instead of voiding boxed inventory.
+        return BlockBehaviour.Properties.of()
+                .mapColor(MapColor.METAL)
+                .strength(4.5F, 8.0F)
+                .sound(SoundType.NETHERITE_BLOCK);
+    }
+
     // 2.1 Storage & Logistics Blocks
     public static final DeferredBlock<StackVaultBlock> STACK_VAULT =
-            BLOCKS.register("stack_vault", () -> new StackVaultBlock(heavyMetalProps()));
+            BLOCKS.register("stack_vault", () -> new StackVaultBlock(vaultMetalProps()));
 
     public static final DeferredBlock<HeapVaultBlock> HEAP_VAULT =
-            BLOCKS.register("heap_vault", () -> new HeapVaultBlock(heavyMetalProps()));
+            BLOCKS.register("heap_vault", () -> new HeapVaultBlock(vaultMetalProps()));
 
     public static final DeferredBlock<BulkChuteBlock> BULK_CHUTE =
             BLOCKS.register("bulk_chute", () -> new BulkChuteBlock(heavyMetalProps().noOcclusion()));

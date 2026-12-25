@@ -1,0 +1,30 @@
+{
+  "display": {
+    "icon": {
+      "id": "sustained_industry:industrial_wrench"
+    },
+    "title": {
+      "translate": "advancement.sustained_industry.industrial_wrench.title"
+    },
+    "description": {
+      "translate": "advancement.sustained_industry.industrial_wrench.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_wrench": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "sustained_industry:industrial_wrench"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "sustained_industry:root"
+}

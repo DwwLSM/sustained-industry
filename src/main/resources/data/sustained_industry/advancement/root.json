@@ -1,0 +1,68 @@
+{
+  "display": {
+    "icon": {
+      "id": "sustained_industry:riveted_steel_casing"
+    },
+    "title": {
+      "translate": "advancement.sustained_industry.root.title"
+    },
+    "description": {
+      "translate": "advancement.sustained_industry.root.description"
+    },
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false,
+    "background": "sustained_industry:textures/block/riveted_steel_casing.png"
+  },
+  "criteria": {
+    "has_casing": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "sustained_industry:riveted_steel_casing"
+          }
+        ]
+      }
+    },
+    "has_wrench": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "sustained_industry:industrial_wrench"
+          }
+        ]
+      }
+    },
+    "has_chute": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "sustained_industry:bulk_chute"
+          }
+        ]
+      }
+    },
+    "has_stack_vault": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "sustained_industry:stack_vault"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_casing",
+      "has_wrench",
+      "has_chute",
+      "has_stack_vault"
+    ]
+  ]
+}

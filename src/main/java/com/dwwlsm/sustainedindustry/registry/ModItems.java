@@ -5,6 +5,7 @@ import com.dwwlsm.sustainedindustry.item.BulkPalletItem;
 import com.dwwlsm.sustainedindustry.item.IndustrialWrenchItem;
 import com.dwwlsm.sustainedindustry.item.TooltipBlockItem;
 import com.dwwlsm.sustainedindustry.item.TooltipItem;
+import com.dwwlsm.sustainedindustry.item.VaultBlockItem;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Item;
@@ -41,8 +42,10 @@ public final class ModItems {
     }
 
     // 2.1 Storage & Logistics BlockItems + Pallet
-    public static final DeferredItem<TooltipBlockItem> STACK_VAULT = blockItem("stack_vault", ModBlocks.STACK_VAULT);
-    public static final DeferredItem<TooltipBlockItem> HEAP_VAULT = blockItem("heap_vault", ModBlocks.HEAP_VAULT);
+    public static final DeferredItem<VaultBlockItem> STACK_VAULT =
+            ITEMS.register("stack_vault", () -> new VaultBlockItem(ModBlocks.STACK_VAULT.get(), new Item.Properties(), "stack_vault"));
+    public static final DeferredItem<VaultBlockItem> HEAP_VAULT =
+            ITEMS.register("heap_vault", () -> new VaultBlockItem(ModBlocks.HEAP_VAULT.get(), new Item.Properties(), "heap_vault"));
     public static final DeferredItem<TooltipBlockItem> BULK_CHUTE = blockItem("bulk_chute", ModBlocks.BULK_CHUTE);
     public static final DeferredItem<BulkPalletItem> BULK_PALLET =
             ITEMS.register("bulk_pallet", () -> new BulkPalletItem(new Item.Properties()));

@@ -7,6 +7,7 @@ import com.dwwlsm.sustainedindustry.block.PalletPackerBlock;
 import com.dwwlsm.sustainedindustry.item.BulkPalletItem;
 import com.dwwlsm.sustainedindustry.registry.ModBlockEntities;
 import com.dwwlsm.sustainedindustry.storage.HeapVaultStorage;
+import com.dwwlsm.sustainedindustry.storage.RestorableEnergyStorage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -17,7 +18,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.energy.EnergyStorage;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.items.IItemHandler;
 
@@ -48,7 +48,7 @@ public final class PalletPackerBlockEntity extends BlockEntity {
     private static final long BUFFER_CAPACITY = 4096L;
 
     private final HeapVaultStorage looseBuffer;
-    private final EnergyStorage energy = new EnergyStorage(ENERGY_CAPACITY, 400, 0);
+    private final RestorableEnergyStorage energy = new RestorableEnergyStorage(ENERGY_CAPACITY, 400, 0);
     private ItemStack palletSlot = ItemStack.EMPTY;
     private int targetBatch = PalletData.STANDARD_COUNT;
     private int progress = 0;
@@ -373,8 +373,7 @@ public final class PalletPackerBlockEntity extends BlockEntity {
         if (tag.contains("LooseBuffer")) {
             looseBuffer.load(tag.getCompound("LooseBuffer"), registries);
         }
-        int storedEnergy = tag.getInt("Energy");
-        energy.receiveEnergy(storedEnergy, false);
+        energy.setEnergyStored(tag.getInt("Energy"));
         targetBatch = tag.getInt("TargetBatch") == PalletData.LARGE_COUNT ? PalletData.LARGE_COUNT : PalletData.STANDARD_COUNT;
         progress = tag.getInt("Progress");
         if (tag.contains("PalletSlot")) {

@@ -1,0 +1,30 @@
+{
+  "display": {
+    "icon": {
+      "id": "sustained_industry:stack_vault"
+    },
+    "title": {
+      "translate": "advancement.sustained_industry.stack_vault.title"
+    },
+    "description": {
+      "translate": "advancement.sustained_industry.stack_vault.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_stack_vault": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "sustained_industry:stack_vault"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "sustained_industry:logistics/bulk_chute"
+}

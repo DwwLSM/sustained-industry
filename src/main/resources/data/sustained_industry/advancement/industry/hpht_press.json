@@ -1,0 +1,30 @@
+{
+  "display": {
+    "icon": {
+      "id": "sustained_industry:hpht_press"
+    },
+    "title": {
+      "translate": "advancement.sustained_industry.hpht_press.title"
+    },
+    "description": {
+      "translate": "advancement.sustained_industry.hpht_press.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_hpht": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "sustained_industry:hpht_press"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "sustained_industry:industry/froth_flotation_cell"
+}

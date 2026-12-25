@@ -1,0 +1,30 @@
+{
+  "display": {
+    "icon": {
+      "id": "sustained_industry:hydrothermal_autoclave"
+    },
+    "title": {
+      "translate": "advancement.sustained_industry.hydrothermal_autoclave.title"
+    },
+    "description": {
+      "translate": "advancement.sustained_industry.hydrothermal_autoclave.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_autoclave": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "sustained_industry:hydrothermal_autoclave"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "sustained_industry:industry/froth_flotation_cell"
+}

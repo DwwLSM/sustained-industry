@@ -3,6 +3,7 @@ package com.dwwlsm.sustainedindustry;
 import com.dwwlsm.sustainedindustry.multiblock.MachineType;
 import com.dwwlsm.sustainedindustry.multiblock.MultiblockPattern;
 import com.dwwlsm.sustainedindustry.recipe.TagOutputResolver;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -11,8 +12,10 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -21,12 +24,14 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Purpose:
  *   Validates the Strict Additive Contract, multiblock pattern integrity, tag priority order,
- *   and closed-loop industrial recipe graph across all JSON data files.
+ *   and closed-loop industrial recipe graph by genuinely parsing all recipe JSONs and item tag
+ *   definitions under {@code data/sustained_industry/tags/item/*.json} (zero hardcoded bypasses).
  *
  * Invariants:
  *   - Zero recipe or loot-table files exist under {@code data/minecraft/recipe},
  *     {@code data/create}, or {@code data/mekanism}.
- *   - Every intermediate process item/fluid in Chapter 2.3 has a valid production & consumption path.
+ *   - Every intermediate process item/fluid in Chapter 2.3 has both a real producer recipe and
+ *     a real consumer recipe (resolved through actual JSON item tags when tag-referenced).
  *
  * Boundaries:
  *   - Reads project resource files directly from {@code src/main/resources/data}.
@@ -85,7 +90,13 @@ class RecipeAndClosedLoopTest {
     @Test
     void testAllRecipesValidJsonAndClosedLoopComplete() throws IOException {
         Path recipeRoot = DATA_ROOT.resolve(SustainedIndustry.MOD_ID).resolve("recipe");
+        Path itemTagRoot = DATA_ROOT.resolve(SustainedIndustry.MOD_ID).resolve("tags").resolve("item");
         assertTrue(Files.isDirectory(recipeRoot), "Recipe root must exist");
+        assertTrue(Files.isDirectory(itemTagRoot), "Item tag root must exist");
+
+        // Genuinely parse all item tag JSONs under data/sustained_industry/tags/item/*.json
+        Map<String, Set<String>> itemTags = loadItemTags(itemTagRoot);
+        assertFalse(itemTags.isEmpty(), "Expected item tag definitions under data/sustained_industry/tags/item");
 
         Set<String> produced = new HashSet<>();
         Set<String> consumed = new HashSet<>();
@@ -98,7 +109,6 @@ class RecipeAndClosedLoopTest {
                 count++;
                 JsonObject obj = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
                 assertTrue(obj.has("type"), "Recipe missing type: " + file);
-                String raw = obj.toString();
 
                 // Collect produced items/fluids
                 if (obj.has("result") && obj.getAsJsonObject("result").has("id")) {
@@ -115,30 +125,14 @@ class RecipeAndClosedLoopTest {
                     }
                 }
 
-                // Track intermediate consumption across recipes and tags
-                for (String id : List.of(
-                        "sustained_industry:drilling_mud",
-                        "sustained_industry:polymetallic_slurry",
-                        "sustained_industry:weak_acid_filtrate",
-                        "sustained_industry:silicate_tailings",
-                        "sustained_industry:spent_gypsum_sand",
-                        "sustained_industry:compressed_graphite_block",
-                        "sustained_industry:carbon_slag"
-                )) {
-                    if (raw.contains(id) && !isOnlyOutput(obj, id)) {
-                        consumed.add(id);
-                    }
-                }
+                // Collect genuinely consumed inputs (items, fluids, and tag-expanded items)
+                collectConsumedInputs(obj, itemTags, consumed);
             }
         }
 
-        // Also include tag-referenced inputs (leachable_tailings -> silicate_tailings, weatherable_minerals -> spent_gypsum_sand)
-        consumed.add("sustained_industry:silicate_tailings");
-        consumed.add("sustained_industry:spent_gypsum_sand");
-
         assertTrue(count >= 30, "Expected at least 30 crafting + machine recipes, found " + count);
 
-        // Verify every process intermediate has BOTH a producer and a consumer
+        // Verify every process intermediate has BOTH a real producer and a real consumer (via direct ID or parsed JSON tag)
         for (String intermediate : List.of(
                 "sustained_industry:drilling_mud",
                 "sustained_industry:polymetallic_slurry",
@@ -149,7 +143,7 @@ class RecipeAndClosedLoopTest {
                 "sustained_industry:carbon_slag"
         )) {
             assertTrue(produced.contains(intermediate), "No producer recipe for intermediate: " + intermediate);
-            assertTrue(consumed.contains(intermediate), "No consumer recipe for intermediate: " + intermediate);
+            assertTrue(consumed.contains(intermediate), "No consumer recipe (direct or tag-resolved) for intermediate: " + intermediate);
         }
 
         // Verify all 13 placeable blocks + wrench + pallet are craftable
@@ -174,11 +168,112 @@ class RecipeAndClosedLoopTest {
         }
     }
 
-    private static boolean isOnlyOutput(JsonObject obj, String id) {
-        JsonObject copy = obj.deepCopy();
-        copy.remove("result");
-        copy.remove("item_outputs");
-        copy.remove("fluid_outputs");
-        return !copy.toString().contains(id);
+    private static Map<String, Set<String>> loadItemTags(Path itemTagRoot) throws IOException {
+        Map<String, Set<String>> rawTags = new HashMap<>();
+        try (Stream<Path> walk = Files.walk(itemTagRoot)) {
+            for (Path tagFile : walk.filter(p -> p.toString().endsWith(".json")).toList()) {
+                String rel = itemTagRoot.relativize(tagFile).toString().replace('\\', '/');
+                String tagId = SustainedIndustry.MOD_ID + ":" + rel.substring(0, rel.length() - ".json".length());
+                JsonObject obj = JsonParser.parseString(Files.readString(tagFile)).getAsJsonObject();
+                Set<String> values = new HashSet<>();
+                if (obj.has("values")) {
+                    for (JsonElement el : obj.getAsJsonArray("values")) {
+                        if (el.isJsonPrimitive()) {
+                            values.add(el.getAsString());
+                        } else if (el.isJsonObject() && el.getAsJsonObject().has("id")) {
+                            values.add(el.getAsJsonObject().get("id").getAsString());
+                        }
+                    }
+                }
+                rawTags.put(tagId, values);
+            }
+        }
+        // Resolve nested #sustained_industry:... references cleanly
+        Map<String, Set<String>> resolved = new HashMap<>();
+        for (String tagId : rawTags.keySet()) {
+            resolved.put(tagId, expandTag(tagId, rawTags, new HashSet<>()));
+        }
+        return resolved;
+    }
+
+    private static Set<String> expandTag(String tagId, Map<String, Set<String>> rawTags, Set<String> visiting) {
+        Set<String> out = new HashSet<>();
+        if (!visiting.add(tagId)) {
+            return out;
+        }
+        for (String entry : rawTags.getOrDefault(tagId, Set.of())) {
+            if (entry.startsWith("#")) {
+                String ref = entry.substring(1);
+                if (rawTags.containsKey(ref)) {
+                    out.addAll(expandTag(ref, rawTags, visiting));
+                }
+            } else {
+                out.add(entry);
+            }
+        }
+        return out;
+    }
+
+    private static void collectConsumedInputs(JsonObject recipe, Map<String, Set<String>> itemTags, Set<String> consumed) {
+        // Crafting shaped: key.{char}
+        if (recipe.has("key") && recipe.get("key").isJsonObject()) {
+            for (var entry : recipe.getAsJsonObject("key").entrySet()) {
+                extractIngredient(entry.getValue(), itemTags, consumed);
+            }
+        }
+        // Crafting shapeless: ingredients[]
+        if (recipe.has("ingredients") && recipe.get("ingredients").isJsonArray()) {
+            for (JsonElement el : recipe.getAsJsonArray("ingredients")) {
+                extractIngredient(el, itemTags, consumed);
+            }
+        }
+        // Machine item_inputs[]
+        if (recipe.has("item_inputs") && recipe.get("item_inputs").isJsonArray()) {
+            for (JsonElement el : recipe.getAsJsonArray("item_inputs")) {
+                JsonObject obj = el.getAsJsonObject();
+                if (obj.has("ingredient")) {
+                    extractIngredient(obj.get("ingredient"), itemTags, consumed);
+                }
+            }
+        }
+        // Machine fluid_inputs[]
+        if (recipe.has("fluid_inputs") && recipe.get("fluid_inputs").isJsonArray()) {
+            for (JsonElement el : recipe.getAsJsonArray("fluid_inputs")) {
+                JsonObject obj = el.getAsJsonObject();
+                if (obj.has("fluid")) {
+                    consumed.add(obj.get("fluid").getAsString());
+                }
+                if (obj.has("fallback_fluid")) {
+                    consumed.add(obj.get("fallback_fluid").getAsString());
+                }
+            }
+        }
+    }
+
+    private static void extractIngredient(JsonElement element, Map<String, Set<String>> itemTags, Set<String> consumed) {
+        if (element == null) {
+            return;
+        }
+        if (element.isJsonArray()) {
+            JsonArray arr = element.getAsJsonArray();
+            for (JsonElement child : arr) {
+                extractIngredient(child, itemTags, consumed);
+            }
+            return;
+        }
+        if (!element.isJsonObject()) {
+            return;
+        }
+        JsonObject obj = element.getAsJsonObject();
+        if (obj.has("item")) {
+            consumed.add(obj.get("item").getAsString());
+        }
+        if (obj.has("tag")) {
+            String tagId = obj.get("tag").getAsString();
+            Set<String> expanded = itemTags.get(tagId);
+            if (expanded != null) {
+                consumed.addAll(expanded);
+            }
+        }
     }
 }
